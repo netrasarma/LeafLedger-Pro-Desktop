@@ -586,6 +586,7 @@ const monthlyModule = {
       const inputsRow = document.getElementById('mAuditInputsRow');
       const paidRow = document.getElementById('mAuditPaidInfoRow');
       const settleBtn = document.getElementById('mAuditSettleBtn');
+      const upiQrBtn = document.getElementById('mAuditUpiQrBtn');
       const reopenBtn = document.getElementById('mAuditReopenBtn');
       const deducInput = document.getElementById('mAuditAdvDeducInput');
       const modeSelect = document.getElementById('mAuditPayModeSelect');
@@ -601,6 +602,7 @@ const monthlyModule = {
 
         if (inputsRow) inputsRow.style.display = 'grid';
         if (paidRow) paidRow.style.display = 'none';
+        if (upiQrBtn) upiQrBtn.style.display = 'inline-flex';
         if (settleBtn) {
           settleBtn.style.display = 'inline-block';
           if (missingRateCount > 0) {
@@ -611,6 +613,7 @@ const monthlyModule = {
             settleBtn.style.opacity = '0.6';
             settleBtn.style.cursor = 'not-allowed';
             settleBtn.innerHTML = `Rate Missing (${missingRateCount})`;
+            if (upiQrBtn) upiQrBtn.disabled = true;
           } else {
             settleBtn.disabled = false;
             settleBtn.title = 'Confirm and finalize payment';
@@ -619,6 +622,7 @@ const monthlyModule = {
             settleBtn.style.opacity = '1';
             settleBtn.style.cursor = 'pointer';
             settleBtn.innerHTML = `Confirm Payment`;
+            if (upiQrBtn) upiQrBtn.disabled = false;
           }
         }
         if (reopenBtn) reopenBtn.style.display = 'none';
@@ -641,6 +645,7 @@ const monthlyModule = {
 
         if (inputsRow) inputsRow.style.display = 'none';
         if (paidRow) paidRow.style.display = 'block';
+        if (upiQrBtn) upiQrBtn.style.display = 'none';
         if (settleBtn) settleBtn.style.display = 'none';
 
         const pPaidDate = document.getElementById('mAuditPaidDate');
@@ -706,6 +711,64 @@ const monthlyModule = {
     const pendingAdv = Math.max(0, maxAdv - deduc);
     const pendingAdvHint = document.getElementById('mAuditPendingAdvHint');
     if (pendingAdvHint) pendingAdvHint.innerText = `Rs. ${Math.round(pendingAdv).toLocaleString('en-IN')}`;
+  },
+
+  onPayModeChange(mode) {
+    if (mode === 'UPI') {
+      this.openUpiQr();
+    }
+  },
+
+  /**
+   * Triggers the Dynamic NPCI UPI QR Code modal for the current audit settlement
+   */
+  openUpiQr() {
+    if (!this.activeAuditData) return;
+    const { owner, month, year, missingRateCount } = this.activeAuditData;
+
+    if (missingRateCount > 0) {
+      app.showToast(`Cannot generate UPI QR: ${missingRateCount} leaf pickup(s) do not have rates applied.`, 'error');
+      return;
+    }
+
+    const deducInput = document.getElementById('mAuditAdvDeducInput');
+    const deduc = parseFloat(deducInput?.value) || 0;
+    const netPayable = Math.max(0, (this.activeAuditData.grossAmt || 0) - deduc);
+
+    if (netPayable <= 0) {
+      app.showToast('Net payable amount is ₹0. No settlement payout needed.', 'info');
+      return;
+    }
+
+    const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    const monthStr = monthNames[(month || 1) - 1] || '';
+    const note = `LeafLedger - ${owner.name || 'Planter'} - ${monthStr} ${year || ''} Settlement - Rs.${Math.round(netPayable)}`;
+
+    app.openUpiQrModal({
+      upiId: owner.upi_id || (owner.phone ? `${owner.phone}@upi` : ''),
+      name: owner.name,
+      amount: netPayable,
+      note: note,
+      phone: owner.phone || '',
+      bankDetails: {
+        bankName: owner.bank_name,
+        accountNo: owner.bank_acc,
+        holderName: owner.account_holder_name || owner.name,
+        ifsc: owner.bank_ifsc
+      },
+      onPaid: ({ upiId, amount, utr }) => {
+        const modeSelect = document.getElementById('mAuditPayModeSelect');
+        if (modeSelect) modeSelect.value = 'UPI';
+
+        const notesInput = document.getElementById('mAuditNotesInput');
+        if (notesInput) {
+          notesInput.value = `UPI to ${upiId}${utr ? ` | UTR: ${utr}` : ''}`;
+        }
+
+        app.showToast(`Payment confirmed! Finalizing settlement for ₹${amount.toLocaleString('en-IN')}...`, 'success');
+        monthlyModule.commitAuditSettlement();
+      }
+    });
   },
 
   /**

@@ -486,8 +486,16 @@
               <input type="text" id="wrkInputBankIfsc" class="form-input mono" placeholder="e.g. SBIN0001234" style="width: 100%; height: 34px; font-size: 12px; text-transform: uppercase;">
             </div>
             <div>
-              <label class="form-label" style="font-size: 11px; font-weight: 700; margin-bottom: 3px; display: block;">UPI ID / GPay Phone</label>
-              <input type="text" id="wrkInputUpiId" class="form-input mono" placeholder="e.g. mobile@upi" style="width: 100%; height: 34px; font-size: 12px;">
+              <label class="form-label" style="font-size: 11px; font-weight: 700; margin-bottom: 3px; display: block;">UPI ID / VPA</label>
+              <input type="text" id="wrkInputUpiId" class="form-input mono" placeholder="e.g. name@ybl or mobile@paytm" style="width: 100%; height: 34px; font-size: 12px;">
+              <div style="display: flex; gap: 4px; flex-wrap: wrap; margin-top: 4px;">
+                <span class="upi-suffix-chip" style="font-size: 9.5px; padding: 2px 5px;" onclick="app.applyUpiSuffix('wrkInputUpiId', '@ybl', 'wrkInputPhone')">@ybl</span>
+                <span class="upi-suffix-chip" style="font-size: 9.5px; padding: 2px 5px;" onclick="app.applyUpiSuffix('wrkInputUpiId', '@ibl', 'wrkInputPhone')">@ibl</span>
+                <span class="upi-suffix-chip" style="font-size: 9.5px; padding: 2px 5px;" onclick="app.applyUpiSuffix('wrkInputUpiId', '@paytm', 'wrkInputPhone')">@paytm</span>
+                <span class="upi-suffix-chip" style="font-size: 9.5px; padding: 2px 5px;" onclick="app.applyUpiSuffix('wrkInputUpiId', '@pnb', 'wrkInputPhone')">@pnb</span>
+                <span class="upi-suffix-chip" style="font-size: 9.5px; padding: 2px 5px;" onclick="app.applyUpiSuffix('wrkInputUpiId', '@sbi', 'wrkInputPhone')">@sbi</span>
+                <span class="upi-suffix-chip" style="font-size: 9.5px; padding: 2px 5px;" onclick="app.applyUpiSuffix('wrkInputUpiId', '@upi', 'wrkInputPhone')">@upi</span>
+              </div>
             </div>
           </div>
         </div>
@@ -543,10 +551,15 @@
           </div>
 
           <div>
-            <label class="form-label" style="font-size: 12px; font-weight: 700; margin-bottom: 4px; display: block;">Payment Mode</label>
-            <select id="payoutSelectMode" class="form-select" style="width: 100%; height: 38px; font-size: 13px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+              <label class="form-label" style="font-size: 12px; font-weight: 700; margin: 0; display: block;">Payment Mode</label>
+              <a href="javascript:void(0)" onclick="workersModule.openUpiQrForPayout()" style="font-size: 11px; font-weight: 700; color: var(--accent-emerald-light); text-decoration: none;">
+                ⚡ Show UPI QR
+              </a>
+            </div>
+            <select id="payoutSelectMode" class="form-select" style="width: 100%; height: 38px; font-size: 13px;" onchange="workersModule.onPayoutModeChange(this.value)">
               <option value="Cash">Cash Handover</option>
-              <option value="UPI">UPI / GPay</option>
+              <option value="UPI">UPI / GPay (Scan & Pay)</option>
               <option value="Bank Transfer">Bank Transfer</option>
             </select>
           </div>
@@ -579,9 +592,14 @@
           <input type="text" id="payoutInputNotes" class="form-input" placeholder="e.g. Paid for Week 1 loading duty..." style="width: 100%; height: 36px; font-size: 12px;">
         </div>
 
-        <div style="display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; padding-top: 10px; border-top: 1px solid var(--border-subtle);">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 6px; padding-top: 10px; border-top: 1px solid var(--border-subtle);">
           <button type="button" class="btn btn-secondary btn-sm" style="height: 36px; padding: 0 14px;" onclick="app.closeModal('modalWorkerPayout')">Cancel</button>
-          <button type="submit" class="btn btn-primary btn-sm" style="height: 36px; padding: 0 18px; font-weight: 700;">Record Disbursed Cash</button>
+          <div style="display: flex; gap: 8px;">
+            <button type="button" class="btn btn-primary btn-sm" style="height: 36px; padding: 0 14px; font-weight: 700; background: linear-gradient(135deg, #059669 0%, #10b981 100%); border: none; display: inline-flex; align-items: center; gap: 6px;" onclick="workersModule.openUpiQrForPayout()">
+              <span>⚡ Scan & Pay UPI</span>
+            </button>
+            <button type="submit" class="btn btn-primary btn-sm" style="height: 36px; padding: 0 18px; font-weight: 700;">Record Disbursed Cash</button>
+          </div>
         </div>
       </form>
 

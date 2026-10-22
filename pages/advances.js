@@ -288,6 +288,65 @@ const advancesModule = {
     if (detailView) detailView.style.display = 'none';
   },
 
+  onPayModeChange(mode) {
+    if (mode === 'UPI') {
+      this.openUpiQr();
+    }
+  },
+
+  /**
+   * Opens dynamic UPI QR code on screen for an advance payment
+   */
+  openUpiQr() {
+    const ownerId = document.getElementById('advOwnerSelect')?.value;
+    const amount = parseFloat(document.getElementById('advAmountInput')?.value);
+    const date = document.getElementById('advDateInput')?.value || new Date().toISOString().split('T')[0];
+
+    if (!ownerId) {
+      app.showToast('Please select a garden owner first.', 'warning');
+      document.getElementById('advOwnerSelect')?.focus();
+      return;
+    }
+
+    if (!amount || amount <= 0) {
+      app.showToast('Please enter the advance amount first.', 'warning');
+      document.getElementById('advAmountInput')?.focus();
+      return;
+    }
+
+    const owner = this.cachedOwners.find(o => o.id === ownerId);
+    if (!owner) {
+      app.showToast('Selected owner details not found.', 'error');
+      return;
+    }
+
+    app.openUpiQrModal({
+      upiId: owner.upi_id || (owner.phone ? `${owner.phone}@upi` : ''),
+      name: owner.name,
+      amount: amount,
+      note: `LeafLedger - ${owner.name || 'Planter'} - Advance - Rs.${Math.round(amount)}`,
+      phone: owner.phone || '',
+      bankDetails: {
+        bankName: owner.bank_name,
+        accountNo: owner.bank_acc,
+        holderName: owner.account_holder_name || owner.name,
+        ifsc: owner.bank_ifsc
+      },
+      onPaid: ({ upiId, amount, utr }) => {
+        const modeSelect = document.getElementById('advModeSelect');
+        if (modeSelect) modeSelect.value = 'UPI';
+
+        const notesInput = document.getElementById('advNotesInput');
+        if (notesInput) {
+          notesInput.value = `UPI Advance to ${upiId}${utr ? ` | UTR: ${utr}` : ''}`;
+        }
+
+        app.showToast(`Advance payment confirmed for ₹${amount.toLocaleString('en-IN')}! Recording...`, 'success');
+        advancesModule.saveAdvance();
+      }
+    });
+  },
+
   async saveAdvance() {
     // Strict license check
     const isAct = (await window.electronAPI.db.getSetting('is_activated', '0')) === '1';

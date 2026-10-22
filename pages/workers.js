@@ -1390,6 +1390,68 @@ const workersModule = {
     }
   },
 
+  onPayoutModeChange(mode) {
+    if (mode === 'UPI') {
+      this.openUpiQrForPayout();
+    }
+  },
+
+  /**
+   * Opens dynamic UPI QR code on screen for worker payout
+   */
+  openUpiQrForPayout() {
+    const workerId = document.getElementById('payoutSelectWorker')?.value;
+    const amount = parseFloat(document.getElementById('payoutInputAmount')?.value || '0');
+    const payType = document.getElementById('payoutSelectType')?.value || 'daily_wage';
+
+    if (!workerId) {
+      app.showToast('Please select a worker first.', 'warning');
+      document.getElementById('payoutSelectWorker')?.focus();
+      return;
+    }
+
+    if (isNaN(amount) || amount <= 0) {
+      app.showToast('Please enter the payout amount first.', 'warning');
+      document.getElementById('payoutInputAmount')?.focus();
+      return;
+    }
+
+    const worker = this.workersList.find(w => w.id === workerId);
+    if (!worker) {
+      app.showToast('Selected worker details not found.', 'error');
+      return;
+    }
+
+    const typeLabel = payType === 'daily_wage' ? 'Wage' : (payType === 'advance' ? 'Advance' : 'Salary');
+    const note = `LeafLedger - ${worker.name || 'Worker'} - ${typeLabel} - Rs.${Math.round(amount)}`;
+
+    app.openUpiQrModal({
+      upiId: worker.upi_id || (worker.phone ? `${worker.phone}@upi` : ''),
+      name: worker.name,
+      amount: amount,
+      note: note,
+      phone: worker.phone || '',
+      bankDetails: {
+        bankName: worker.bank_name,
+        accountNo: worker.bank_acc,
+        holderName: worker.name,
+        ifsc: worker.bank_ifsc
+      },
+      onPaid: ({ upiId, amount, utr }) => {
+        const modeSelect = document.getElementById('payoutSelectMode');
+        if (modeSelect) modeSelect.value = 'UPI';
+
+        const notesInput = document.getElementById('payoutInputNotes');
+        if (notesInput) {
+          notesInput.value = `UPI Wage Payout to ${upiId}${utr ? ` | UTR: ${utr}` : ''}`;
+        }
+
+        app.showToast(`Worker payout confirmed for ₹${amount.toLocaleString('en-IN')}! Recording...`, 'success');
+        workersModule.submitPayout();
+      }
+    });
+  },
+
   async submitPayout() {
     const workerId = document.getElementById('payoutSelectWorker')?.value;
     const amount = parseFloat(document.getElementById('payoutInputAmount')?.value || '0');

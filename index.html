@@ -14,6 +14,9 @@
       try {
         // Enforce strictly light mode for initial authentication portal
         document.documentElement.setAttribute('data-theme', 'light');
+        const isMac = (navigator.platform && navigator.platform.toUpperCase().indexOf('MAC') >= 0) || 
+                      (navigator.userAgent && navigator.userAgent.includes('Macintosh'));
+        document.documentElement.classList.add(isMac ? 'platform-mac' : 'platform-win');
       } catch (e) {}
     })();
   </script>
@@ -26,7 +29,7 @@
   <header class="window-titlebar">
     <div class="titlebar-brand">
       <img src="assets/logo_new.png" style="width: 22px; height: 22px; object-fit: contain; border-radius: 4px; margin-right: 2px;" alt="LLP" onerror="this.src='assets/logo new.png'">
-      <span>LEAF LEDGER PRO</span>
+      <span id="brandAgentNameDisplay">LEAF LEDGER PRO</span>
       <span class="titlebar-badge">ENTERPRISE</span>
     </div>
 
@@ -104,78 +107,98 @@
     
     <!-- Sidebar Navigation -->
     <aside id="appSidebar" class="sidebar" style="display: none;">
-      <div class="sidebar-header" style="padding: 16px 12px 10px; text-align: center; border-bottom: 1px solid var(--border-subtle);">
-        <img src="assets/logo_new.png" alt="Leaf Ledger Pro" style="width: 58px; height: 58px; object-fit: contain; margin-bottom: 6px;" onerror="this.src='assets/logo new.png'">
-        <div id="brandAgentNameDisplay" style="font-size: 15px; font-weight: 700; color: var(--text-primary); letter-spacing: -0.2px;">Leaf Ledger Pro</div>
-        <div style="font-size: 11px; color: var(--text-muted); margin-top: 2px;">Enterprise Tea ERP</div>
+      <div class="sidebar-header">
+        <div class="sidebar-header-label">MAIN MENU</div>
+        <button type="button" id="sidebarToggleBtn" class="sidebar-toggle-btn" title="Toggle Sidebar (Ctrl+B)" onclick="app.toggleSidebar()">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="3" y1="12" x2="21" y2="12"></line>
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <line x1="3" y1="18" x2="21" y2="18"></line>
+          </svg>
+        </button>
       </div>
 
       <nav class="sidebar-nav">
-        <div class="nav-item active" data-view="dashboard">
+        <div class="nav-item active" data-view="dashboard" tabindex="0" role="button" aria-label="Dashboard">
           <img src="assets/sidebar/dashboard.png" class="nav-icon-img" alt="Dashboard" onerror="this.src=''">
-          <span>Dashboard</span>
+          <span class="menu-label">Dashboard</span>
+          <span class="nav-tooltip">Dashboard</span>
         </div>
 
-        <div class="nav-item" data-view="owners">
+        <div class="nav-item" data-view="owners" tabindex="0" role="button" aria-label="Garden Owners">
           <img src="assets/sidebar/owners.png" class="nav-icon-img" alt="Garden Owners" onerror="this.src=''">
-          <span>Garden Owners</span>
+          <span class="menu-label">Garden Owners</span>
+          <span class="nav-tooltip">Garden Owners</span>
         </div>
 
-        <div class="nav-item" data-view="advances">
+        <div class="nav-item" data-view="advances" tabindex="0" role="button" aria-label="Advances">
           <img src="assets/sidebar/advances.png" class="nav-icon-img" alt="Advances" onerror="this.src=''">
-          <span>Advances</span>
+          <span class="menu-label">Advances</span>
+          <span class="nav-tooltip">Advances</span>
         </div>
 
-        <div class="nav-item" data-view="collections">
+        <div class="nav-item" data-view="collections" tabindex="0" role="button" aria-label="Leaf Collection">
           <img src="assets/sidebar/collections.png" class="nav-icon-img" alt="Leaf Collection" onerror="this.src=''">
-          <span>Leaf Collection</span>
+          <span class="menu-label">Leaf Collection</span>
+          <span class="nav-tooltip">Leaf Collection</span>
         </div>
 
-        <div class="nav-item" data-view="rates">
+        <div class="nav-item" data-view="rates" tabindex="0" role="button" aria-label="Rates">
           <img src="assets/sidebar/rates.png" class="nav-icon-img" alt="Rates" onerror="this.src=''">
-          <span>Rates</span>
+          <span class="menu-label">Rates</span>
+          <span class="nav-tooltip">Rates</span>
         </div>
 
-        <div class="nav-item" data-view="monthly">
+        <div class="nav-item" data-view="monthly" tabindex="0" role="button" aria-label="Monthly Ledger">
           <img src="assets/sidebar/monthly.png" class="nav-icon-img" alt="Monthly Ledger" onerror="this.src=''">
-          <span>Monthly Ledger</span>
+          <span class="menu-label">Monthly Ledger</span>
+          <span class="nav-tooltip">Monthly Ledger</span>
         </div>
 
-        <div class="nav-item" data-view="factory">
+        <div class="nav-item" data-view="factory" tabindex="0" role="button" aria-label="Factory Records">
           <img src="assets/sidebar/factory.png" class="nav-icon-img" alt="Factory Records" onerror="this.src=''">
-          <span>Factory Records</span>
+          <span class="menu-label">Factory Records</span>
+          <span class="nav-tooltip">Factory Records</span>
         </div>
 
-        <div class="nav-item" data-view="expenses">
+        <div class="nav-item" data-view="expenses" tabindex="0" role="button" aria-label="Expenses">
           <img src="assets/sidebar/expenses.png" class="nav-icon-img" alt="Expenses" onerror="this.src=''">
-          <span>Expenses</span>
+          <span class="menu-label">Expenses</span>
+          <span class="nav-tooltip">Expenses</span>
         </div>
 
-        <div class="nav-item" data-view="workers">
+        <div class="nav-item" data-view="workers" tabindex="0" role="button" aria-label="Workers & Labor">
           <img src="assets/sidebar/workers.png" class="nav-icon-img" alt="Workers & Labor" onerror="this.src=''">
-          <span>Workers & Labor</span>
+          <span class="menu-label">Workers & Labor</span>
+          <span class="nav-tooltip">Workers & Labor</span>
         </div>
 
-        <div class="nav-item" data-view="reports">
+        <div class="nav-item" data-view="reports" tabindex="0" role="button" aria-label="Reports">
           <img src="assets/sidebar/reports.png" class="nav-icon-img" alt="Reports" onerror="this.src=''">
-          <span>Reports</span>
+          <span class="menu-label">Reports</span>
+          <span class="nav-tooltip">Reports</span>
         </div>
 
-        <div class="nav-item" data-view="settings">
+        <div class="nav-item" data-view="settings" tabindex="0" role="button" aria-label="Settings">
           <img src="assets/sidebar/settings.png" class="nav-icon-img" alt="Settings" onerror="this.src=''">
-          <span>Settings</span>
+          <span class="menu-label">Settings</span>
+          <span class="nav-tooltip">Settings</span>
         </div>
       </nav>
 
       <div class="sidebar-footer">
         <div class="operator-profile">
-          <div class="operator-avatar" id="operatorAvatarDisplay">AG</div>
+          <div class="operator-avatar" id="operatorAvatarDisplay" tabindex="0" role="button" aria-label="Operator Profile">
+            AG
+            <span class="nav-tooltip operator-avatar-tooltip">Tea Agent</span>
+          </div>
           <div class="operator-info">
             <div id="operatorNameDisplay" class="operator-name">Tea Agent</div>
-            <div id="licenseBadgeDisplay" data-app-version="v{version} Enterprise" class="operator-role">v1.0.9 Enterprise</div>
+            <div id="licenseBadgeDisplay" data-app-version="v{version} Enterprise" class="operator-role">v1.1.0 Enterprise</div>
           </div>
-          <button class="btn btn-secondary btn-sm" style="padding: 6px 8px;" title="Sign Out" onclick="app.signOut()">
+          <button class="btn btn-secondary btn-sm sidebar-signout-btn" id="sidebarSignOutBtn" title="Sign Out" onclick="app.signOut()">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+            <span class="nav-tooltip">Sign Out</span>
           </button>
         </div>
       </div>
@@ -316,6 +339,14 @@
               <span style="font-weight: 600; font-size: 13px; color: var(--text-primary);">Save Modal Form</span>
             </div>
             <kbd class="shortcut-kbd" style="font-size: 12px; padding: 4px 10px;">Enter</kbd>
+          </div>
+
+          <div style="display: flex; justify-content: space-between; align-items: center; padding: 9px 14px; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 10px;">
+            <div style="display: flex; align-items: center; gap: 10px;">
+              <span style="font-size: 16px;">☵</span>
+              <span style="font-weight: 600; font-size: 13px; color: var(--text-primary);">Toggle Sidebar (Expand/Collapse)</span>
+            </div>
+            <kbd class="shortcut-kbd" style="font-size: 12px; padding: 4px 10px;">Ctrl + B</kbd>
           </div>
 
           <div style="display: flex; justify-content: space-between; align-items: center; padding: 9px 14px; background: var(--bg-input); border: 1px solid var(--border-subtle); border-radius: 10px;">
@@ -470,7 +501,7 @@
         </h3>
         
         <p id="updateModalMessage" style="margin: 0; font-size: 13.5px; color: var(--text-muted); line-height: 1.5;">
-          Leaf Ledger Pro v1.0.9 is currently up to date.
+          Leaf Ledger Pro v1.1.0 is currently up to date.
         </p>
 
         <!-- Changelog box if update is available -->
@@ -488,6 +519,202 @@
         </button>
         <button type="button" id="updateModalPrimaryBtn" class="btn btn-primary" style="flex: 1; padding: 12px 18px; font-weight: 700; font-size: 14px; border-radius: 10px; display: inline-flex; justify-content: center; align-items: center; text-align: center; cursor: pointer;" onclick="app.handleUpdatePrimaryAction()">
           OK
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ========================================================================
+       MODAL: DYNAMIC NPCI UPI QR CODE PAYMENT (FINTECH STAND-UP TERMINAL)
+       ======================================================================== -->
+  <!-- Fintech Dynamic UPI Standee Modal (NPCI Compliant) -->
+  <div id="modalUpiQr" class="modal-overlay" style="z-index: 10010;">
+    <div class="modal-box upi-modal-window">
+      
+      <!-- Unified Luxury Fintech Header (Single Seamless Cap) -->
+      <div class="standee-header">
+        <div style="display: flex; align-items: center; gap: 10px;">
+          <img src="assets/icon.png" class="standee-brand-icon" alt="Leaf Ledger Pro" onerror="this.src='assets/logo_new.png'">
+          <div style="display: flex; flex-direction: column;">
+            <div style="display: flex; align-items: center; gap: 6px;">
+              <span class="bhim-txt" style="font-size: 15.5px; font-weight: 900; letter-spacing: -0.2px; color: #ffffff;">Leaf Ledger Pro</span>
+              <span class="upi-txt">UPI</span>
+            </div>
+            <div class="standee-sub">INSTANT PAYMENT GATEWAY • NPCI VERIFIED</div>
+          </div>
+        </div>
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <div class="standee-accepted-badge">
+            ALL UPI APPS
+          </div>
+          <button type="button" class="standee-close-btn" onclick="app.closeModal('modalUpiQr')" title="Close">✕</button>
+        </div>
+      </div>
+
+      <!-- Modal Body -->
+      <div class="upi-modal-scrollable-body">
+        
+        <!-- The Acrylic Standee Plaque -->
+        <div class="standee-card">
+          
+          <!-- Standee Face -->
+          <div class="standee-body">
+            
+            <!-- Payee Info -->
+            <div class="standee-payee-info">
+              <div class="standee-payee-avatar">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                  <circle cx="12" cy="7" r="4"></circle>
+                </svg>
+              </div>
+              <div class="standee-payee-meta">
+                <div class="standee-payee-name" id="upiQrPayeeName">Garden Planter</div>
+                <div class="standee-verified-tag">
+                  <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" style="display: inline-block; vertical-align: middle;">
+                    <polyline points="20 6 9 17 4 12"></polyline>
+                  </svg>
+                  Verified Merchant Payee
+                </div>
+              </div>
+            </div>
+
+            <!-- Amount Pill with Payment Remark -->
+            <div class="standee-amount-pill">
+              <div class="standee-amount-val mono" id="upiQrAmountDisplay">₹ 0.00</div>
+              <div style="font-size: 10.5px; font-weight: 700; color: #475569; margin-top: 3px; display: flex; align-items: center; justify-content: center; gap: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">
+                <span style="color: #059669; font-weight: 800; font-size: 10px; text-transform: uppercase; letter-spacing: 0.3px;">Remark:</span>
+                <span id="upiQrNoteDisplay" style="color: #0f172a; font-weight: 800;">LeafLedger Settlement</span>
+              </div>
+            </div>
+
+            <!-- Viewfinder QR Frame -->
+            <div class="standee-qr-frame">
+              <div class="standee-corner-guide tl"></div>
+              <div class="standee-corner-guide tr"></div>
+              <div class="standee-corner-guide bl"></div>
+              <div class="standee-corner-guide br"></div>
+
+              <!-- Loading State -->
+              <div id="upiQrLoader" class="standee-qr-loader" style="display: none;">
+                <div style="width: 28px; height: 28px; border: 3px solid #e2e8f0; border-top-color: #059669; border-radius: 50%; animation: spin 0.8s linear infinite;"></div>
+                <div>Generating NPCI Dynamic QR...</div>
+              </div>
+
+              <!-- Empty VPA State -->
+              <div id="upiQrNoVpaMsg" class="standee-qr-empty" style="display: none;">
+                <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#eab308" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="margin-bottom: 4px;">
+                  <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+                  <line x1="12" y1="9" x2="12" y2="13"></line>
+                  <line x1="12" y1="17" x2="12.01" y2="17"></line>
+                </svg>
+                <div style="font-weight: 800; font-size: 13px; color: #0f172a;">No UPI ID Found</div>
+                <div style="font-size: 11px; color: #64748b; margin-top: 2px;">Enter recipient UPI ID below to generate QR code.</div>
+              </div>
+
+              <!-- QR Code Image -->
+              <img id="upiQrCodeImage" alt="Scan & Pay UPI QR" class="standee-qr-image" style="display: none;">
+
+              <!-- Center Official UPI Emblem Badge -->
+              <div class="standee-qr-center-shield" id="upiQrCenterShield" style="display: none;">
+                <div class="standee-qr-center-badge">
+                  <span style="color: #002f6c; font-weight: 900; font-size: 11px; letter-spacing: -0.4px;">U</span><span style="color: #ff6b00; font-weight: 900; font-size: 11px; letter-spacing: -0.4px;">P</span><span style="color: #002f6c; font-weight: 900; font-size: 11px; letter-spacing: -0.4px;">I</span>
+                </div>
+              </div>
+
+            </div>
+
+            <!-- Authentic Supported Apps Badges -->
+            <div class="standee-apps-strip">
+              <span class="standee-app-pill">
+                <svg width="12" height="12" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.1-6.72-4.93H1.28v3.15C3.26 21.36 7.33 24 12 24z"/><path fill="#FBBC05" d="M5.28 14.27c-.25-.72-.38-1.49-.38-2.27s.13-1.55.38-2.27V6.58H1.28C.46 8.2 0 10.05 0 12c0 1.95.46 3.8 1.28 5.42l4-3.15z"/><path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.33 0 3.26 2.64 1.28 6.58l4 3.15c.95-2.83 3.6-4.98 6.72-4.98z"/></svg>
+                <span style="font-weight: 800; color: #1e293b;">GPay</span>
+              </span>
+              <span class="standee-app-pill">
+                <span style="background: #5f259f; color: #fff; width: 13px; height: 13px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 9px; font-weight: 900;">पे</span>
+                <span style="font-weight: 800; color: #5f259f;">PhonePe</span>
+              </span>
+              <span class="standee-app-pill">
+                <span style="font-weight: 900; color: #002970;">Pay</span><span style="font-weight: 900; color: #00baf2;">tm</span>
+              </span>
+              <span class="standee-app-pill">
+                <span style="font-weight: 900; color: #002f6c;">BHIM</span>
+                <span style="background: #ff6b00; color: #fff; padding: 0 3px; border-radius: 2px; font-size: 8px; font-weight: 900;">UPI</span>
+              </span>
+              <span class="standee-app-pill" style="color: #475569; font-weight: 800;">
+                <span>+ Any UPI App</span>
+              </span>
+            </div>
+
+          </div>
+
+          <!-- Standee Base Strip -->
+          <div class="standee-base-strip">
+            <div class="standee-vpa-pill">
+              <span class="standee-vpa-tag">UPI:</span>
+              <span id="upiQrVpaDisplay" class="standee-vpa-text mono">—</span>
+            </div>
+            <div style="display: flex; gap: 5px; flex-shrink: 0;">
+              <button type="button" class="standee-btn-action" onclick="app.copyCurrentUpiId()">
+                Copy
+              </button>
+              <button type="button" class="standee-btn-action" id="upiQrEditToggleBtn" onclick="app.toggleUpiEditInput()">
+                Edit
+              </button>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Collapsible Inline VPA Editor -->
+        <div id="upiQrEditRow" style="display: none; background: var(--bg-input); border: 1px solid var(--border-medium); border-radius: 12px; padding: 10px 12px; flex-direction: column; gap: 6px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; font-size: 11px;">
+            <span style="font-weight: 700; color: var(--text-secondary);">Change Payee UPI ID</span>
+            <span style="color: var(--text-muted); font-size: 10px;">Username or Mobile + Suffix</span>
+          </div>
+          <input type="text" id="upiQrVpaInput" class="form-input mono" placeholder="e.g. netrasarma@ybl or 9876543210@paytm" style="height: 34px; font-size: 12.5px;">
+          <!-- Popular Extension Chips -->
+          <div style="display: flex; align-items: center; gap: 4px; margin-top: 2px; flex-wrap: wrap;">
+            <span style="font-size: 10px; font-weight: 700; color: var(--text-muted);">Suffix:</span>
+            <span class="upi-suffix-chip" style="font-size: 10px; padding: 2px 6px;" onclick="app.applyUpiSuffix('upiQrVpaInput', '@ybl')">@ybl</span>
+            <span class="upi-suffix-chip" style="font-size: 10px; padding: 2px 6px;" onclick="app.applyUpiSuffix('upiQrVpaInput', '@ibl')">@ibl</span>
+            <span class="upi-suffix-chip" style="font-size: 10px; padding: 2px 6px;" onclick="app.applyUpiSuffix('upiQrVpaInput', '@paytm')">@paytm</span>
+            <span class="upi-suffix-chip" style="font-size: 10px; padding: 2px 6px;" onclick="app.applyUpiSuffix('upiQrVpaInput', '@pnb')">@pnb</span>
+            <span class="upi-suffix-chip" style="font-size: 10px; padding: 2px 6px;" onclick="app.applyUpiSuffix('upiQrVpaInput', '@sbi')">@sbi</span>
+            <span class="upi-suffix-chip" style="font-size: 10px; padding: 2px 6px;" onclick="app.applyUpiSuffix('upiQrVpaInput', '@oksbi')">@oksbi</span>
+            <span class="upi-suffix-chip" style="font-size: 10px; padding: 2px 6px;" onclick="app.applyUpiSuffix('upiQrVpaInput', '@okaxis')">@okaxis</span>
+            <span class="upi-suffix-chip" style="font-size: 10px; padding: 2px 6px;" onclick="app.applyUpiSuffix('upiQrVpaInput', '@upi')">@upi</span>
+          </div>
+        </div>
+
+        <!-- Compact Bank Details Strip (if available) -->
+        <div id="upiQrBankSection" style="display: none; background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 12px; padding: 8px 12px;">
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <div id="upiQrBankSummary" style="font-size: 11.5px; color: var(--text-secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+              Bank Info
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm" style="font-size: 10.5px; height: 22px; padding: 0 6px;" onclick="app.copyCurrentBankDetails()">
+              Copy
+            </button>
+          </div>
+        </div>
+
+        <!-- Optional UTR Field -->
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <input type="text" id="upiQrUtrInput" class="form-input mono" placeholder="12-digit UTR / Payment Ref (optional)" style="height: 34px; font-size: 12px; flex: 1;">
+        </div>
+
+      </div>
+
+      <!-- Modal Footer -->
+      <div style="flex-shrink: 0; padding: 12px 18px; border-top: 1px solid var(--border-subtle); display: flex; justify-content: space-between; align-items: center; background: var(--bg-card);">
+        <button type="button" class="btn btn-secondary btn-sm" style="height: 36px; padding: 0 14px;" onclick="app.closeModal('modalUpiQr')">
+          Close
+        </button>
+        <button type="button" id="upiQrConfirmBtn" class="btn btn-primary btn-sm" style="height: 36px; padding: 0 18px; font-weight: 800; background: linear-gradient(135deg, #059669 0%, #10b981 100%); border: none; box-shadow: 0 3px 12px rgba(16, 185, 129, 0.4); display: inline-flex; align-items: center; gap: 6px;">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+          <span>Confirm Payment & Record</span>
         </button>
       </div>
 

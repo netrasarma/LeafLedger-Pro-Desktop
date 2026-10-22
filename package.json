@@ -1,6 +1,6 @@
 {
   "name": "leaf-ledger-pro-desktop",
-  "version": "1.0.9",
+  "version": "1.1.0",
   "description": "Leaf Ledger Pro - Enterprise Desktop Application",
   "main": "main.js",
   "private": true,
@@ -15,7 +15,8 @@
     "package:linux": "electron-builder --linux"
   },
   "dependencies": {
-    "@supabase/supabase-js": "^2.49.1"
+    "@supabase/supabase-js": "^2.49.1",
+    "qrcode": "^1.5.4"
   },
   "devDependencies": {
     "@electron/fuses": "^2.1.3",

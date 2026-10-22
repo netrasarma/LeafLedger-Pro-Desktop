@@ -146,6 +146,29 @@
                 </div>
               </div>
 
+              <div class="form-group" style="margin-bottom: 0;">
+                <label class="form-label" style="font-size: 11px; display: flex; justify-content: space-between; align-items: center;">
+                  <span>UPI ID / VPA (For Dynamic QR Settlements)</span>
+                  <span style="color: var(--text-muted); font-size: 10px;">Username or Mobile + Suffix</span>
+                </label>
+                <div style="display: flex; gap: 8px;">
+                  <input type="text" id="ownerUpiInput" class="form-input mono" placeholder="e.g. netrasarma@ybl, planter@oksbi, 9876543210@paytm" style="height: 38px; flex: 1;">
+                </div>
+                <!-- Popular UPI Extension Chips -->
+                <div style="display: flex; align-items: center; gap: 4px; margin-top: 6px; flex-wrap: wrap;">
+                  <span style="font-size: 10px; font-weight: 700; color: var(--text-muted); margin-right: 2px;">Extensions:</span>
+                  <span class="upi-suffix-chip" onclick="app.applyUpiSuffix('ownerUpiInput', '@ybl', 'ownerPhoneInput')">@ybl</span>
+                  <span class="upi-suffix-chip" onclick="app.applyUpiSuffix('ownerUpiInput', '@ibl', 'ownerPhoneInput')">@ibl</span>
+                  <span class="upi-suffix-chip" onclick="app.applyUpiSuffix('ownerUpiInput', '@paytm', 'ownerPhoneInput')">@paytm</span>
+                  <span class="upi-suffix-chip" onclick="app.applyUpiSuffix('ownerUpiInput', '@pnb', 'ownerPhoneInput')">@pnb</span>
+                  <span class="upi-suffix-chip" onclick="app.applyUpiSuffix('ownerUpiInput', '@sbi', 'ownerPhoneInput')">@sbi</span>
+                  <span class="upi-suffix-chip" onclick="app.applyUpiSuffix('ownerUpiInput', '@oksbi', 'ownerPhoneInput')">@oksbi</span>
+                  <span class="upi-suffix-chip" onclick="app.applyUpiSuffix('ownerUpiInput', '@okaxis', 'ownerPhoneInput')">@okaxis</span>
+                  <span class="upi-suffix-chip" onclick="app.applyUpiSuffix('ownerUpiInput', '@okhdfcbank', 'ownerPhoneInput')">@okhdfcbank</span>
+                  <span class="upi-suffix-chip" onclick="app.applyUpiSuffix('ownerUpiInput', '@upi', 'ownerPhoneInput')">@upi</span>
+                </div>
+              </div>
+
               <div class="form-group" style="margin-bottom: 0; margin-top: 4px;">
                 <label class="form-label" style="font-size: 11px;">Planter Notes</label>
                 <textarea id="ownerNotesInput" class="form-input" rows="4" placeholder="Optional planter notes, garden landmark, estate area..." style="resize: vertical;"></textarea>
@@ -153,7 +176,7 @@
 
               <!-- Quick Tip Card -->
               <div style="background: var(--bg-card); border: 1px dashed var(--border-medium); border-radius: 10px; padding: 10px 14px; font-size: 11px; color: var(--text-secondary); line-height: 1.4;">
-                <span style="font-weight: 700; color: var(--accent-emerald-light);">💡 Tip:</span> Banking and phone details are automatically synced to monthly payout statements and payment vouchers.
+                <span style="font-weight: 700; color: var(--accent-emerald-light);">Tip:</span> Banking and phone details are automatically synced to monthly payout statements and payment vouchers.
               </div>
 
             </div>
@@ -165,7 +188,7 @@
 
       <div class="modal-footer" style="padding: 12px 24px; border-top: 1px solid var(--border-subtle); display: flex; align-items: center; justify-content: flex-end; gap: 10px; background: var(--bg-secondary); flex-shrink: 0;">
         <button type="button" class="btn btn-secondary" onclick="app.closeModal('modalAddOwner')">Cancel</button>
-        <button type="button" class="btn btn-primary" style="height: 38px; border-radius: 10px; font-weight: 700; padding: 0 22px; font-size: 13px;" onclick="ownersModule.saveOwner()">💾 &nbsp;Save Owner</button>
+        <button type="button" class="btn btn-primary" style="height: 38px; border-radius: 10px; font-weight: 700; padding: 0 22px; font-size: 13px;" onclick="ownersModule.saveOwner()">Save Owner</button>
       </div>
     </div>
   </div>
@@ -178,12 +201,12 @@
           <div id="viewOwnerAvatar" style="width: 44px; height: 44px; border-radius: 50%; background: rgba(255, 255, 255, 0.2); color: #ffffff; font-weight: 800; font-size: 16px; display: flex; align-items: center; justify-content: center; border: 1.5px solid rgba(255, 255, 255, 0.4);"></div>
           <div>
             <h3 id="viewOwnerName" style="color: #ffffff; font-size: 18px; font-weight: 800; margin: 0;">Owner Name</h3>
-            <div id="viewOwnerPhone" style="font-size: 12px; color: #b0d8c8;">📞 +91 ----------</div>
+            <div id="viewOwnerPhone" style="font-size: 12px; color: #b0d8c8;">+91 ----------</div>
           </div>
         </div>
         <div style="display: flex; align-items: center; gap: 8px;">
-          <button type="button" class="btn btn-secondary btn-sm" id="viewOwnerEditBtn">✎ Edit</button>
-          <button class="modal-close-btn" onclick="app.closeModal('modalViewOwner')">✕</button>
+          <button type="button" class="btn btn-secondary btn-sm" id="viewOwnerEditBtn" style="height: 32px; padding: 0 14px; font-weight: 600; font-size: 12px; border-radius: 8px;">Edit</button>
+          <button type="button" class="modal-close-btn modal-close-btn-light" onclick="app.closeModal('modalViewOwner')" title="Close (Esc)">✕</button>
         </div>
       </div>
 
@@ -193,12 +216,24 @@
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px;">
           
           <div style="background: var(--bg-card); border-radius: 12px; padding: 16px; border: 1px solid var(--border-subtle);">
-            <div style="font-size: 12px; font-weight: 700; color: var(--accent-emerald-light); margin-bottom: 10px;">👤 Profile & Contact</div>
+            <div style="font-size: 12px; font-weight: 700; color: var(--accent-emerald-light); margin-bottom: 10px; display: flex; align-items: center; gap: 6px;">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                <circle cx="12" cy="7" r="4"></circle>
+              </svg>
+              <span>Profile & Contact</span>
+            </div>
             <div id="viewOwnerDetails" style="font-size: 12px; line-height: 1.8; color: var(--text-secondary);"></div>
           </div>
 
           <div style="background: var(--bg-card); border-radius: 12px; padding: 16px; border: 1px solid var(--border-subtle);">
-            <div style="font-size: 12px; font-weight: 700; color: var(--accent-amber); margin-bottom: 10px;">💰 Advance Balance</div>
+            <div style="font-size: 12px; font-weight: 700; color: var(--accent-amber); margin-bottom: 10px; display: flex; align-items: center; gap: 6px;">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="12" y1="1" x2="12" y2="23"></line>
+                <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path>
+              </svg>
+              <span>Advance Balance</span>
+            </div>
             <div id="viewOwnerBalanceChip" style="display: inline-block; padding: 6px 14px; border-radius: 10px; font-size: 20px; font-weight: 800; font-family: var(--font-mono); margin-bottom: 6px;"></div>
             <div id="viewOwnerBalanceNote" style="font-size: 11px; color: var(--text-muted);">Outstanding balance</div>
           </div>

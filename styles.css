@@ -40,7 +40,9 @@
   --font-mono: 'JetBrains Mono', 'SF Mono', Consolas, monospace;
 
   --titlebar-height: 40px;
-  --sidebar-width: 230px;
+  --sidebar-width: 250px;
+  --sidebar-collapsed-width: 76px;
+  --sidebar-duration: 350ms;
   --radius-sm: 8px;
   --radius-md: 12px;
   --radius-lg: 16px;
@@ -490,6 +492,7 @@ body {
   color: var(--text-primary);
   flex-shrink: 0;
   white-space: nowrap;
+  padding-left: 4px;
 }
 
 .titlebar-logo-icon {
@@ -717,43 +720,134 @@ body {
   border-right: 1px solid var(--border-subtle);
   display: flex;
   flex-direction: column;
-  padding: 16px 10px;
+  padding: 14px 10px;
   justify-content: space-between;
+  flex-shrink: 0;
+  position: relative;
+  z-index: 90;
+  transition: width var(--sidebar-duration) cubic-bezier(0.4, 0, 0.2, 1),
+              padding var(--sidebar-duration) cubic-bezier(0.4, 0, 0.2, 1);
+  box-sizing: border-box;
+}
+
+.sidebar.collapsed {
+  width: var(--sidebar-collapsed-width);
+  padding: 14px 8px;
+}
+
+/* Sidebar Header (Section Label & Collapse Toggle) */
+.sidebar-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 6px 10px 8px;
+  border-bottom: 1px solid var(--border-subtle);
+  flex-shrink: 0;
+  min-height: 42px;
+  box-sizing: border-box;
+  transition: all var(--sidebar-duration) cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.sidebar.collapsed .sidebar-header {
+  justify-content: center;
+  padding: 4px 0 10px 0;
+}
+
+.sidebar-header-label {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  opacity: 1;
+  transform: translateX(0);
+  transition: opacity 200ms ease, transform 250ms ease;
+  user-select: none;
+}
+
+.sidebar.collapsed .sidebar-header-label {
+  opacity: 0;
+  transform: translateX(-10px);
+  pointer-events: none;
+  width: 0;
+  height: 0;
+  position: absolute;
+  visibility: hidden;
+  overflow: hidden;
+}
+
+/* Sidebar Hamburger / Collapse Toggle Button */
+.sidebar-toggle-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
   flex-shrink: 0;
 }
 
+.sidebar-toggle-btn:hover {
+  background: var(--bg-hover);
+  color: var(--accent-emerald-light);
+  border-color: var(--border-medium);
+  transform: scale(1.06);
+}
+
+.sidebar-toggle-btn:active {
+  transform: scale(0.95);
+}
+
+.sidebar.collapsed .sidebar-toggle-btn {
+  width: 34px;
+  height: 34px;
+  margin: 0 auto;
+}
+
+/* Navigation List */
 .sidebar-nav {
   display: flex;
   flex-direction: column;
   gap: 4px;
+  margin: 8px 0;
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: none;
 }
 
-.nav-section-title {
-  font-size: 10px;
-  font-weight: 700;
-  text-transform: uppercase;
-  color: var(--text-muted);
-  letter-spacing: 0.8px;
-  padding: 8px 12px 4px 12px;
+.sidebar-nav::-webkit-scrollbar {
+  display: none;
 }
 
 .nav-item {
   display: flex;
   align-items: center;
   gap: 12px;
-  padding: 9px 12px;
+  padding: 10px 12px;
   color: var(--text-secondary);
   border-radius: var(--radius-sm);
   font-size: 13px;
   font-weight: 500;
   cursor: pointer;
-  transition: all 0.15s ease;
+  height: 44px;
+  box-sizing: border-box;
+  transition: background 0.16s ease, color 0.16s ease, transform 0.16s ease;
   position: relative;
+  user-select: none;
 }
 
 .nav-item:hover {
   background: var(--bg-hover);
   color: var(--text-primary);
+  transform: translateX(2px);
 }
 
 .nav-item.active {
@@ -763,11 +857,21 @@ body {
   box-shadow: inset 3px 0 0 var(--accent-emerald);
 }
 
-.nav-item svg {
-  width: 18px;
-  height: 18px;
-  flex-shrink: 0;
-  stroke-width: 2px;
+.sidebar.collapsed .nav-item {
+  width: 48px;
+  height: 44px;
+  padding: 0;
+  justify-content: center;
+  margin: 3px auto;
+  transform: none !important;
+}
+
+.sidebar.collapsed .nav-item.active {
+  box-shadow: none;
+  background: var(--bg-tertiary);
+  color: var(--accent-emerald-light);
+  outline: 2px solid var(--accent-emerald);
+  outline-offset: -2px;
 }
 
 .nav-icon-img {
@@ -775,40 +879,120 @@ body {
   height: 22px;
   object-fit: contain;
   flex-shrink: 0;
+  transition: transform 0.2s ease;
 }
 
-.nav-badge {
-  margin-left: auto;
-  font-size: 10px;
-  font-family: var(--font-mono);
-  background: var(--bg-primary);
-  border: 1px solid var(--border-subtle);
-  padding: 2px 6px;
-  border-radius: var(--radius-full);
-  color: var(--text-muted);
+.nav-item:hover .nav-icon-img {
+  transform: scale(1.08);
 }
 
+.sidebar.collapsed .nav-icon-img {
+  margin: 0 auto;
+}
+
+.menu-label {
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  opacity: 1;
+  transform: translateX(0);
+  transition: opacity 200ms ease, transform 250ms ease;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sidebar.collapsed .menu-label {
+  opacity: 0;
+  transform: translateX(-8px);
+  pointer-events: none;
+  position: absolute;
+  visibility: hidden;
+  width: 0;
+  height: 0;
+}
+
+/* Floating Flyout Tooltip (CodingLab Style for Collapsed State) */
+.nav-tooltip {
+  display: none !important;
+}
+
+.sidebar.collapsed .nav-item .nav-tooltip,
+.sidebar.collapsed .operator-avatar .nav-tooltip,
+.sidebar.collapsed .sidebar-signout-btn .nav-tooltip {
+  display: none !important;
+  position: fixed;
+  left: 84px;
+  background: #111827;
+  color: #f9fafb;
+  padding: 7px 14px;
+  border-radius: 8px;
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.2px;
+  white-space: nowrap;
+  box-shadow: 0 10px 25px -4px rgba(0, 0, 0, 0.6), 0 4px 6px -2px rgba(0, 0, 0, 0.4);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  z-index: 10000;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateY(-50%) translateX(-6px);
+  transition: opacity 160ms cubic-bezier(0.16, 1, 0.3, 1), transform 160ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.sidebar.collapsed .nav-item:hover .nav-tooltip,
+.sidebar.collapsed .nav-item:focus-visible .nav-tooltip,
+.sidebar.collapsed .operator-avatar:hover .nav-tooltip,
+.sidebar.collapsed .sidebar-signout-btn:hover .nav-tooltip {
+  display: block !important;
+  opacity: 1;
+  transform: translateY(-50%) translateX(0);
+}
+
+.sidebar.collapsed .nav-tooltip::before {
+  content: '';
+  position: absolute;
+  left: -5px;
+  top: 50%;
+  transform: translateY(-50%);
+  border-top: 5px solid transparent;
+  border-bottom: 5px solid transparent;
+  border-right: 5px solid #111827;
+}
+
+/* Sidebar Footer & Operator Profile */
 .sidebar-footer {
   border-top: 1px solid var(--border-subtle);
-  padding-top: 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+  padding-top: 10px;
+  margin-top: auto;
+  flex-shrink: 0;
+  transition: all var(--sidebar-duration) cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .operator-profile {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 8px;
+  padding: 8px 10px;
   border-radius: var(--radius-sm);
   background: var(--bg-card);
   border: 1px solid var(--border-subtle);
+  transition: all var(--sidebar-duration) cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.sidebar.collapsed .operator-profile {
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 6px 0;
+  background: transparent;
+  border: none;
 }
 
 .operator-avatar {
-  width: 32px;
-  height: 32px;
+  width: 34px;
+  height: 34px;
   border-radius: 50%;
   background: var(--accent-emerald-dim);
   border: 1px solid var(--border-highlight);
@@ -818,10 +1002,38 @@ body {
   justify-content: center;
   font-weight: 700;
   font-size: 12px;
+  flex-shrink: 0;
+  position: relative;
+  transition: transform 0.2s ease;
+}
+
+.sidebar.collapsed .operator-avatar {
+  width: 38px;
+  height: 38px;
+  margin: 0 auto;
+  cursor: pointer;
+}
+
+.sidebar.collapsed .operator-avatar:hover {
+  transform: scale(1.08);
 }
 
 .operator-info {
   flex: 1;
+  overflow: hidden;
+  opacity: 1;
+  transform: translateX(0);
+  transition: opacity 200ms ease, transform 250ms ease;
+}
+
+.sidebar.collapsed .operator-info {
+  opacity: 0;
+  transform: translateX(-8px);
+  pointer-events: none;
+  position: absolute;
+  visibility: hidden;
+  width: 0;
+  height: 0;
   overflow: hidden;
 }
 
@@ -837,6 +1049,32 @@ body {
 .operator-role {
   font-size: 10px;
   color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.sidebar-signout-btn {
+  padding: 6px 8px;
+  flex-shrink: 0;
+  position: relative;
+  border-radius: var(--radius-sm);
+}
+
+.sidebar.collapsed .sidebar-signout-btn {
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sidebar,
+  .sidebar * {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
 }
 
 /* ==========================================================================
@@ -1471,6 +1709,32 @@ input[type="password"]:not(:placeholder-shown) {
 }
 .modal-close-btn:hover {
   color: var(--text-primary);
+}
+
+/* High-contrast Close Button for Dark & Accent Modal Headers (e.g. Passbook View) */
+.modal-header[style*="var(--accent-dark)"] .modal-close-btn,
+.modal-close-btn.modal-close-btn-light {
+  background: rgba(255, 255, 255, 0.22) !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(255, 255, 255, 0.38) !important;
+  border-radius: 8px !important;
+  width: 32px !important;
+  height: 32px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  font-size: 14px !important;
+  font-weight: 700 !important;
+  cursor: pointer !important;
+  transition: all 0.18s ease !important;
+}
+
+.modal-header[style*="var(--accent-dark)"] .modal-close-btn:hover,
+.modal-close-btn.modal-close-btn-light:hover {
+  background: #ffffff !important;
+  color: #0f172a !important;
+  border-color: #ffffff !important;
+  transform: scale(1.05);
 }
 
 .modal-body {
@@ -2317,6 +2581,10 @@ body.auth-mode .win-btn:hover {
   to { transform: rotate(360deg); }
 }
 
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
 .auth-divider {
   display: flex;
   align-items: center;
@@ -3159,6 +3427,438 @@ body.auth-mode .win-btn:hover {
   justify-content: center !important;
   text-align: center !important;
 }
+
+/* ==========================================================================
+   Fintech UPI QR Standee Terminal Design (CRED & PhonePe Inspired)
+   ========================================================================== */
+#modalUpiQr {
+  background: rgba(4, 6, 10, 0.78);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+.upi-modal-window {
+  width: 440px;
+  max-width: 95vw;
+  background: var(--bg-secondary);
+  border: 1px solid rgba(16, 185, 129, 0.35);
+  border-radius: 20px;
+  box-shadow: 0 30px 80px rgba(0, 0, 0, 0.85), 0 0 45px rgba(16, 185, 129, 0.15);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 0;
+  will-change: transform, opacity;
+  transform: scale(0.96) translateZ(0);
+  transition: transform 0.16s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.16s ease;
+}
+
+.modal-overlay.active .upi-modal-window {
+  transform: scale(1) translateZ(0);
+}
+
+.standee-header {
+  background: linear-gradient(135deg, #022c22 0%, #064e3b 55%, #047857 100%);
+  padding: 13px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 2px solid #10b981;
+  flex-shrink: 0;
+}
+
+.standee-brand-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  object-fit: cover;
+  background: #ffffff;
+  border: 1.5px solid rgba(255, 255, 255, 0.4);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+  flex-shrink: 0;
+  display: block;
+}
+
+.standee-close-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  color: #ffffff;
+  font-size: 13px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  outline: none;
+}
+
+.standee-close-btn:hover {
+  background: rgba(239, 68, 68, 0.9);
+  border-color: rgba(239, 68, 68, 1);
+  color: #ffffff;
+  transform: scale(1.08);
+}
+
+.upi-modal-scrollable-body {
+  padding: 14px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overflow-y: auto;
+  max-height: 82vh;
+}
+
+/* The Authentic Merchant Standee Plaque */
+.standee-card {
+  background: #ffffff;
+  border-radius: 18px;
+  overflow: hidden;
+  box-shadow: 0 12px 35px rgba(0, 0, 0, 0.4), 0 2px 8px rgba(0, 0, 0, 0.08);
+  display: flex;
+  flex-direction: column;
+  border: 1px solid rgba(226, 232, 240, 0.9);
+}
+
+.bhim-txt {
+  font-size: 15px;
+  font-weight: 900;
+  color: #ffffff;
+  letter-spacing: -0.2px;
+}
+
+.upi-txt {
+  font-size: 11px;
+  font-weight: 900;
+  color: #ffffff;
+  background: #ff6b00;
+  padding: 1px 6px;
+  border-radius: 4px;
+  letter-spacing: 0.2px;
+}
+
+.standee-sub {
+  font-size: 8.5px;
+  font-weight: 700;
+  color: #a7f3d0;
+  letter-spacing: 0.6px;
+  margin-top: 1px;
+}
+
+.standee-accepted-badge {
+  font-size: 9.5px;
+  font-weight: 800;
+  background: rgba(16, 185, 129, 0.22);
+  color: #34d399;
+  border: 1px solid rgba(52, 211, 153, 0.4);
+  padding: 2px 8px;
+  border-radius: 20px;
+  letter-spacing: 0.4px;
+}
+
+.standee-body {
+  padding: 12px 16px 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  background: #ffffff;
+}
+
+.standee-payee-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding-bottom: 8px;
+  border-bottom: 1px dashed #e2e8f0;
+}
+
+.standee-payee-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: #ecfdf5;
+  border: 1.5px solid #10b981;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  flex-shrink: 0;
+}
+
+.standee-payee-meta {
+  min-width: 0;
+  flex: 1;
+}
+
+.standee-payee-name {
+  font-size: 14px;
+  font-weight: 800;
+  color: #0f172a;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.standee-verified-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  color: #059669;
+  margin-top: 1px;
+}
+
+.standee-amount-pill {
+  margin-top: 10px;
+  background: linear-gradient(135deg, #f0fdf4 0%, #ecfdf5 100%);
+  border: 1.5px solid #a7f3d0;
+  border-radius: 12px;
+  padding: 6px 14px;
+  text-align: center;
+  width: 100%;
+  box-shadow: 0 2px 6px rgba(16, 185, 129, 0.08);
+}
+
+.standee-amount-val {
+  font-size: 24px;
+  font-weight: 900;
+  color: #047857;
+  letter-spacing: -0.5px;
+  line-height: 1.1;
+}
+
+.standee-amount-note {
+  font-size: 10px;
+  font-weight: 700;
+  color: #64748b;
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Viewfinder QR Code Container */
+.standee-qr-frame {
+  position: relative;
+  width: 216px;
+  height: 216px;
+  margin-top: 12px;
+  background: #ffffff;
+  border-radius: 14px;
+  padding: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.06);
+  border: 1px solid #f1f5f9;
+}
+
+.standee-corner-guide {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  border-color: #059669;
+  pointer-events: none;
+}
+
+.standee-corner-guide.tl {
+  top: 0; left: 0;
+  border-top: 3px solid #059669;
+  border-left: 3px solid #059669;
+  border-top-left-radius: 8px;
+}
+
+.standee-corner-guide.tr {
+  top: 0; right: 0;
+  border-top: 3px solid #059669;
+  border-right: 3px solid #059669;
+  border-top-right-radius: 8px;
+}
+
+.standee-corner-guide.bl {
+  bottom: 0; left: 0;
+  border-bottom: 3px solid #059669;
+  border-left: 3px solid #059669;
+  border-bottom-left-radius: 8px;
+}
+
+.standee-corner-guide.br {
+  bottom: 0; right: 0;
+  border-bottom: 3px solid #059669;
+  border-right: 3px solid #059669;
+  border-bottom-right-radius: 8px;
+}
+
+.standee-qr-image {
+  width: 200px;
+  height: 200px;
+  object-fit: contain;
+  display: block;
+  border-radius: 4px;
+}
+
+/* Center Official UPI Shield */
+.standee-qr-center-shield {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 38px;
+  height: 38px;
+  background: #ffffff;
+  border-radius: 50%;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.28), 0 0 0 3px #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.standee-qr-center-badge {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+}
+
+.standee-qr-loader {
+  position: absolute;
+  inset: 0;
+  background: rgba(255, 255, 255, 0.96);
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  z-index: 5;
+  font-size: 11px;
+  font-weight: 700;
+  color: #334155;
+}
+
+.standee-qr-empty {
+  position: absolute;
+  inset: 0;
+  background: #ffffff;
+  border-radius: 12px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  text-align: center;
+  z-index: 4;
+}
+
+/* Supported Apps Pills Strip */
+.standee-apps-strip {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 10px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.standee-app-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 3.5px;
+  padding: 2.5px 7px;
+  border-radius: 6px;
+  font-size: 10.5px;
+  font-weight: 700;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  color: #334155;
+}
+
+.standee-base-strip {
+  background: #f1f5f9;
+  border-top: 1px solid #e2e8f0;
+  padding: 7px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.standee-vpa-pill {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  flex: 1;
+}
+
+.standee-vpa-tag {
+  font-size: 10px;
+  font-weight: 800;
+  color: #64748b;
+}
+
+.standee-vpa-text {
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #0f172a;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.standee-btn-action {
+  font-size: 10.5px;
+  font-weight: 700;
+  height: 24px;
+  padding: 0 8px;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  color: #334155;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.standee-btn-action:hover {
+  background: #e2e8f0;
+  color: #0f172a;
+}
+
+/* Quick UPI Extension Pills (Support Alphabetical and Numerical Handles) */
+.upi-suffix-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2.5px 7px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-medium);
+  border-radius: 6px;
+  font-family: var(--font-mono, monospace);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: all 0.15s ease;
+  user-select: none;
+}
+
+.upi-suffix-chip:hover {
+  background: var(--bg-hover);
+  border-color: var(--accent-emerald-light);
+  color: var(--accent-emerald-light);
+  transform: translateY(-1px);
+}
+
+.upi-suffix-chip:active {
+  transform: translateY(0);
+}
+
 
 
 

@@ -305,7 +305,7 @@ class AppRouter {
       if (iconAvailable) iconAvailable.style.display = 'flex';
 
       titleEl.innerText = `Update Available (v${info.remoteVersion || 'New'})`;
-      msgEl.innerText = `A new version of Leaf Ledger Pro is available. Current version is v${info.currentVersion || '1.0.9'}.`;
+      msgEl.innerText = `A new version of Leaf Ledger Pro is available. Current version is v${info.currentVersion || '1.1.0'}.`;
 
       if (info.changelog && changelogContainer && changelogText) {
         changelogText.innerText = info.changelog;
@@ -347,7 +347,7 @@ class AppRouter {
       if (iconUpToDate) iconUpToDate.style.display = 'flex';
 
       titleEl.innerText = 'You are using the latest version.';
-      msgEl.innerText = `Leaf Ledger Pro v${info.currentVersion || '1.0.9'} is currently up to date.`;
+      msgEl.innerText = `Leaf Ledger Pro v${info.currentVersion || '1.1.0'} is currently up to date.`;
       if (changelogContainer) changelogContainer.style.display = 'none';
       if (cancelBtn) cancelBtn.style.display = 'none';
       primaryBtn.innerText = 'OK';
@@ -444,12 +444,74 @@ class AppRouter {
   }
 
   setupNavigation() {
+    this.initSidebarState();
+
     document.querySelectorAll('.nav-item').forEach((item) => {
       item.addEventListener('click', () => {
         const viewId = item.getAttribute('data-view');
         this.navTo(viewId);
       });
     });
+  }
+
+  toggleSidebar(forceState = null) {
+    const sidebar = document.getElementById('appSidebar');
+    if (!sidebar) return;
+
+    const isCollapsed = forceState !== null 
+      ? forceState 
+      : !sidebar.classList.contains('collapsed');
+
+    sidebar.classList.toggle('collapsed', isCollapsed);
+    try {
+      localStorage.setItem('sidebar_collapsed', isCollapsed ? 'true' : 'false');
+    } catch (_) {}
+
+    const toggleBtn = document.getElementById('sidebarToggleBtn');
+    if (toggleBtn) {
+      toggleBtn.title = isCollapsed ? 'Expand Sidebar (Ctrl+B)' : 'Collapse Sidebar (Ctrl+B)';
+    }
+  }
+
+  initSidebarState() {
+    const sidebar = document.getElementById('appSidebar');
+    if (!sidebar) return;
+
+    try {
+      const saved = localStorage.getItem('sidebar_collapsed');
+      if (saved === 'true') {
+        sidebar.classList.add('collapsed');
+        const toggleBtn = document.getElementById('sidebarToggleBtn');
+        if (toggleBtn) {
+          toggleBtn.title = 'Expand Sidebar (Ctrl+B)';
+        }
+      }
+    } catch (_) {}
+
+    // Precise vertical positioning for floating flyout tooltips in collapsed mode
+    const updateTooltipPosition = (targetEl) => {
+      if (!sidebar.classList.contains('collapsed')) return;
+      const tooltip = targetEl.querySelector('.nav-tooltip');
+      if (tooltip) {
+        const rect = targetEl.getBoundingClientRect();
+        tooltip.style.top = `${rect.top + rect.height / 2}px`;
+      }
+    };
+
+    sidebar.querySelectorAll('.nav-item').forEach(item => {
+      item.addEventListener('mouseenter', () => updateTooltipPosition(item));
+      item.addEventListener('focus', () => updateTooltipPosition(item));
+    });
+
+    const avatar = document.getElementById('operatorAvatarDisplay');
+    if (avatar) {
+      avatar.addEventListener('mouseenter', () => updateTooltipPosition(avatar));
+    }
+
+    const signoutBtn = document.getElementById('sidebarSignOutBtn');
+    if (signoutBtn) {
+      signoutBtn.addEventListener('mouseenter', () => updateTooltipPosition(signoutBtn));
+    }
   }
 
   setupKeyboardShortcuts() {
@@ -480,6 +542,13 @@ class AppRouter {
           this.handleUpdatePrimaryAction();
           return;
         }
+      }
+
+      // Ctrl+B / Cmd+B toggles sidebar
+      if ((e.ctrlKey || e.metaKey) && (e.key || '').toLowerCase() === 'b') {
+        e.preventDefault();
+        this.toggleSidebar();
+        return;
       }
 
       // Ctrl+Q / Cmd+Q opens exit confirmation
@@ -946,6 +1015,297 @@ class AppRouter {
   }
 
   // --------------------------------------------------------------------------
+  // Dynamic NPCI UPI QR Code Modal & Instant Payment Helper
+  // --------------------------------------------------------------------------
+  async copyToClipboard(text, successMsg = 'Copied to clipboard!') {
+    if (!text) return;
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(text);
+      } else {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+      }
+      this.showToast(successMsg, 'success');
+    } catch (e) {
+      console.warn('Clipboard write failed:', e);
+      this.showToast('Could not copy to clipboard', 'warning');
+    }
+  }
+
+  copyCurrentUpiId() {
+    const vpa = document.getElementById('upiQrVpaInput')?.value.trim();
+    if (vpa) {
+      this.copyToClipboard(vpa, `UPI ID copied: ${vpa}`);
+    } else {
+      this.showToast('No UPI ID entered to copy.', 'warning');
+    }
+  }
+
+  toggleUpiEditInput() {
+    const row = document.getElementById('upiQrEditRow');
+    const btn = document.getElementById('upiQrEditToggleBtn');
+    if (!row) return;
+    const isHidden = row.style.display === 'none' || !row.style.display;
+    row.style.display = isHidden ? 'flex' : 'none';
+    if (btn) btn.innerText = isHidden ? 'Cancel' : 'Edit';
+    if (isHidden) {
+      document.getElementById('upiQrVpaInput')?.focus();
+    }
+  }
+
+  usePhoneForUpiQr() {
+    const phone = this.activeUpiQrState?.phone || '';
+    const cleanPhone = String(phone).replace(/\D/g, '').slice(-10);
+    const vpaInput = document.getElementById('upiQrVpaInput');
+    if (cleanPhone && cleanPhone.length === 10 && vpaInput) {
+      vpaInput.value = `${cleanPhone}@upi`;
+      vpaInput.dispatchEvent(new Event('input'));
+      this.showToast(`Set UPI ID to ${cleanPhone}@upi`, 'info');
+    } else {
+      this.showToast('No valid 10-digit mobile number available for this payee.', 'warning');
+    }
+  }
+
+  /**
+   * Intelligently attaches/replaces any UPI extension (@ybl, @ibl, @paytm, @pnb, @sbi, etc.)
+   * Works on alphabetical handles ("netrasarma"), mobile numbers, or prefixes.
+   */
+  applyUpiSuffix(targetInputId, suffix, phoneInputId = null) {
+    const input = document.getElementById(targetInputId);
+    if (!input) return;
+
+    let currentVal = input.value.trim();
+    let phoneVal = '';
+    if (phoneInputId) {
+      phoneVal = document.getElementById(phoneInputId)?.value.trim().replace(/\D/g, '').slice(-10) || '';
+    } else if (this.activeUpiQrState?.phone) {
+      phoneVal = String(this.activeUpiQrState.phone).replace(/\D/g, '').slice(-10);
+    }
+
+    // 1. If user typed a username or prefix (alphabetical or number, e.g. "netrasarma" or "9876543210@paytm")
+    if (currentVal) {
+      const base = currentVal.split('@')[0].trim();
+      if (base) {
+        input.value = `${base}${suffix}`;
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        this.showToast(`Applied ${suffix}`, 'info');
+        return;
+      }
+    }
+
+    // 2. If input is empty but phone number exists, attach suffix to phone
+    if (phoneVal && phoneVal.length === 10) {
+      input.value = `${phoneVal}${suffix}`;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      this.showToast(`Applied ${suffix} to mobile number`, 'info');
+      return;
+    }
+
+    // 3. If completely empty, place the suffix and place cursor at start
+    input.value = suffix;
+    input.focus();
+    input.setSelectionRange(0, 0);
+    this.showToast(`Type handle before ${suffix}`, 'info');
+  }
+
+  copyCurrentBankDetails() {
+    const b = this.activeUpiQrState?.bankDetails;
+    if (!b) return;
+    const details = [
+      `Bank: ${b.bankName || 'N/A'}`,
+      `A/C No: ${b.accountNo || 'N/A'}`,
+      `A/C Name: ${b.holderName || this.activeUpiQrState?.name || 'N/A'}`,
+      `IFSC: ${b.ifsc || 'N/A'}`
+    ].join('\n');
+    this.copyToClipboard(details, 'Bank details copied to clipboard!');
+  }
+
+  async openUpiQrModal({
+    upiId = '',
+    name = '',
+    amount = 0,
+    note = '',
+    phone = '',
+    bankDetails = null,
+    onPaid = null
+  } = {}) {
+    let currentVpa = (upiId || '').trim();
+    const currentName = (name || '').trim();
+    const currentAmt = Math.max(0, parseFloat(amount) || 0);
+    const currentNote = (note || 'Tea Garden Settlement').trim();
+
+    this.activeUpiQrState = {
+      upiId: currentVpa,
+      name: currentName,
+      amount: currentAmt,
+      note: currentNote,
+      phone: phone,
+      bankDetails: bankDetails,
+      onPaid: onPaid
+    };
+
+    const modal = document.getElementById('modalUpiQr');
+    if (!modal) {
+      this.showToast('UPI QR modal not found', 'error');
+      return;
+    }
+
+    const nameEl = document.getElementById('upiQrPayeeName');
+    const noteEl = document.getElementById('upiQrNoteDisplay');
+    const amtEl = document.getElementById('upiQrAmountDisplay');
+    const imgEl = document.getElementById('upiQrCodeImage');
+    const vpaDisplay = document.getElementById('upiQrVpaDisplay');
+    const vpaInput = document.getElementById('upiQrVpaInput');
+    const editRow = document.getElementById('upiQrEditRow');
+    const editBtn = document.getElementById('upiQrEditToggleBtn');
+    const utrInput = document.getElementById('upiQrUtrInput');
+    const qrLoader = document.getElementById('upiQrLoader');
+    const noVpaMsg = document.getElementById('upiQrNoVpaMsg');
+    const bankSection = document.getElementById('upiQrBankSection');
+    const bankSummary = document.getElementById('upiQrBankSummary');
+    const confirmBtn = document.getElementById('upiQrConfirmBtn');
+
+    if (nameEl) nameEl.textContent = currentName || 'Garden Planter';
+    if (noteEl) noteEl.textContent = currentNote;
+    if (amtEl) amtEl.textContent = `₹ ${currentAmt.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    if (vpaDisplay) vpaDisplay.textContent = currentVpa || 'No UPI ID';
+    if (vpaInput) vpaInput.value = currentVpa;
+    if (editRow) editRow.style.display = 'none';
+    if (editBtn) editBtn.innerText = 'Edit';
+    if (utrInput) utrInput.value = '';
+
+    // Populate bank details strip if available
+    if (bankSection && bankSummary) {
+      if (bankDetails && (bankDetails.accountNo || bankDetails.ifsc)) {
+        bankSection.style.display = 'block';
+        bankSummary.innerHTML = `<span style="font-weight: 800; color: var(--accent-emerald-light); font-size: 10.5px; letter-spacing: 0.3px;">BANK:</span> <b>${bankDetails.bankName || 'Bank'}</b> • A/C <span class="mono">${bankDetails.accountNo || '—'}</span> • <span class="mono">${bankDetails.ifsc || ''}</span>`;
+      } else {
+        bankSection.style.display = 'none';
+      }
+    }
+
+    const shieldEl = document.getElementById('upiQrCenterShield');
+
+    // Function to render the QR code via Electron IPC
+    const renderQr = async (vpaToUse) => {
+      if (qrLoader) qrLoader.style.display = 'flex';
+      if (imgEl) imgEl.style.display = 'none';
+      if (shieldEl) shieldEl.style.display = 'none';
+      if (noVpaMsg) noVpaMsg.style.display = 'none';
+      if (vpaDisplay) vpaDisplay.textContent = vpaToUse || 'No UPI ID';
+
+      try {
+        if (!vpaToUse) {
+          if (qrLoader) qrLoader.style.display = 'none';
+          if (imgEl) imgEl.style.display = 'none';
+          if (shieldEl) shieldEl.style.display = 'none';
+          if (noVpaMsg) noVpaMsg.style.display = 'block';
+          return;
+        }
+
+        const res = await window.electronAPI.payment.generateUpiQr({
+          upiId: vpaToUse,
+          name: currentName,
+          amount: currentAmt,
+          note: currentNote
+        });
+
+        const qrUrl = res?.qrDataUrl || res?.dataUrl;
+        if (res?.success && qrUrl) {
+          if (imgEl) {
+            imgEl.src = qrUrl;
+            imgEl.style.display = 'block';
+          }
+          if (shieldEl) shieldEl.style.display = 'flex';
+        } else {
+          throw new Error(res?.error || 'Failed to generate QR code');
+        }
+      } catch (err) {
+        console.error('[UpiQr] Render error:', err);
+        this.showToast(`QR generation failed: ${err.message}`, 'error');
+      } finally {
+        if (qrLoader) qrLoader.style.display = 'none';
+      }
+    };
+
+    // Live update when modifying the UPI ID input
+    if (vpaInput) {
+      let debounceTimer = null;
+      vpaInput.oninput = (e) => {
+        const val = e.target.value.trim();
+        clearTimeout(debounceTimer);
+        debounceTimer = setTimeout(() => {
+          renderQr(val);
+        }, 300);
+      };
+    }
+
+    // Confirm button listener
+    if (confirmBtn) {
+      confirmBtn.onclick = () => {
+        const finalVpa = vpaInput ? vpaInput.value.trim() : currentVpa;
+        const utrVal = utrInput ? utrInput.value.trim() : '';
+
+        this.closeModal('modalUpiQr');
+        this.playUpiPaymentChime();
+
+        if (typeof onPaid === 'function') {
+          onPaid({
+            upiId: finalVpa,
+            amount: currentAmt,
+            utr: utrVal,
+            name: currentName,
+            note: currentNote
+          });
+        }
+      };
+    }
+
+    this.openModal('modalUpiQr');
+    requestAnimationFrame(() => {
+      renderQr(currentVpa);
+    });
+  }
+
+  playUpiPaymentChime() {
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      const ctx = new AudioCtx();
+      const now = ctx.currentTime;
+      // High-pitched 2-tone melodic chime (Fintech Merchant Soundbox tone)
+      const osc1 = ctx.createOscillator();
+      const gain1 = ctx.createGain();
+      osc1.type = 'sine';
+      osc1.frequency.setValueAtTime(587.33, now); // D5
+      gain1.gain.setValueAtTime(0.15, now);
+      gain1.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+      osc1.connect(gain1);
+      gain1.connect(ctx.destination);
+      osc1.start(now);
+      osc1.stop(now + 0.12);
+
+      const osc2 = ctx.createOscillator();
+      const gain2 = ctx.createGain();
+      osc2.type = 'sine';
+      osc2.frequency.setValueAtTime(880, now + 0.12); // A5
+      gain2.gain.setValueAtTime(0.2, now + 0.12);
+      gain2.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+      osc2.connect(gain2);
+      gain2.connect(ctx.destination);
+      osc2.start(now + 0.12);
+      osc2.stop(now + 0.45);
+    } catch (_) {}
+  }
+
+  // --------------------------------------------------------------------------
   // Settings & Cloud Sync
   // --------------------------------------------------------------------------
   async loadSettings() {
@@ -1216,7 +1576,7 @@ class AppRouter {
         this._appVersion = await window.electronAPI.system.getAppVersion();
       }
     } catch (_) {}
-    this._appVersion = this._appVersion || '1.0.9';
+    this._appVersion = this._appVersion || '1.1.0';
     return this._appVersion;
   }
 

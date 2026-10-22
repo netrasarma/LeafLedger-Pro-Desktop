@@ -212,6 +212,7 @@ const ownersModule = {
     document.getElementById('ownerBankAccInput').value = '';
     document.getElementById('ownerBankHolderInput').value = '';
     document.getElementById('ownerBankIfscInput').value = '';
+    if (document.getElementById('ownerUpiInput')) document.getElementById('ownerUpiInput').value = '';
     document.getElementById('ownerNotesInput').value = '';
 
     app.openModal('modalAddOwner');
@@ -234,9 +235,14 @@ const ownersModule = {
     document.getElementById('ownerBankAccInput').value = owner.bank_acc || '';
     document.getElementById('ownerBankHolderInput').value = owner.account_holder_name || '';
     document.getElementById('ownerBankIfscInput').value = owner.bank_ifsc || '';
+    if (document.getElementById('ownerUpiInput')) document.getElementById('ownerUpiInput').value = owner.upi_id || '';
     document.getElementById('ownerNotesInput').value = owner.notes || '';
 
     app.openModal('modalAddOwner');
+  },
+
+  fillPhoneUpi(suffix = '@upi') {
+    app.applyUpiSuffix('ownerUpiInput', suffix, 'ownerPhoneInput');
   },
 
   async saveOwner() {
@@ -256,6 +262,7 @@ const ownersModule = {
     const bankAcc = document.getElementById('ownerBankAccInput')?.value.trim();
     const bankHolder = document.getElementById('ownerBankHolderInput')?.value.trim();
     const bankIfsc = document.getElementById('ownerBankIfscInput')?.value.trim();
+    const upiId = document.getElementById('ownerUpiInput')?.value.trim() || '';
     const notes = document.getElementById('ownerNotesInput')?.value.trim();
 
     if (!name) {
@@ -275,24 +282,30 @@ const ownersModule = {
         await window.electronAPI.db.run(`
           UPDATE owners 
           SET name = ?, phone = ?, address = ?, agreement_date = ?, portal_pin = ?,
-              bank_name = ?, bank_acc = ?, account_holder_name = ?, bank_ifsc = ?, notes = ?, sync_status = 0, updated_at = CURRENT_TIMESTAMP
+              bank_name = ?, bank_acc = ?, account_holder_name = ?, bank_ifsc = ?, upi_id = ?, notes = ?, sync_status = 0, updated_at = CURRENT_TIMESTAMP
           WHERE id = ?
-        `, [name, phone, address, agreement, pin, bankName, bankAcc, bankHolder, bankIfsc, notes, this.editingId]);
+        `, [name, phone, address, agreement, pin, bankName, bankAcc, bankHolder, bankIfsc, upiId, notes, this.editingId]);
 
         app.showToast('Garden owner updated successfully!', 'success');
       } else {
         const id = (window.crypto && window.crypto.randomUUID) ? window.crypto.randomUUID() : ('own_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7));
         const currentUid = (await window.electronAPI.auth.getCurrentUser())?.id || '';
         await window.electronAPI.db.run(`
-          INSERT INTO owners (id, app_user_id, name, phone, address, agreement_date, portal_pin, bank_name, bank_acc, account_holder_name, bank_ifsc, notes, is_active, sync_id, sync_status, updated_at)
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, 0, CURRENT_TIMESTAMP)
-        `, [id, currentUid, name, phone, address, agreement, pin, bankName, bankAcc, bankHolder, bankIfsc, notes, id]);
+          INSERT INTO owners (id, app_user_id, name, phone, address, agreement_date, portal_pin, bank_name, bank_acc, account_holder_name, bank_ifsc, upi_id, notes, is_active, sync_id, sync_status, updated_at)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, 0, CURRENT_TIMESTAMP)
+        `, [id, currentUid, name, phone, address, agreement, pin, bankName, bankAcc, bankHolder, bankIfsc, upiId, notes, id]);
 
         app.showToast('New garden owner registered!', 'success');
       }
 
+      const savedEditingId = this.editingId;
       app.closeModal('modalAddOwner');
       await this.loadOwners();
+
+      // If this owner was open in the view dialog, refresh and re-open it
+      if (this.viewingOwnerId && this.viewingOwnerId === savedEditingId) {
+        await this.openViewDialog(savedEditingId);
+      }
 
       // Refresh intake & advance dropdowns across the application
       if (window.app?.loadPlanters) {
@@ -345,6 +358,7 @@ const ownersModule = {
   },
 
   async openViewDialog(id) {
+    this.viewingOwnerId = id;
     const owner = this.ownersList.find(o => o.id === id);
     if (!owner) return;
 
@@ -361,20 +375,24 @@ const ownersModule = {
 
     if (av) av.innerText = initials;
     if (nameEl) nameEl.innerText = owner.name;
-    if (phoneEl) phoneEl.innerText = `📞 +91 ${owner.phone || 'No phone'}`;
+    if (phoneEl) phoneEl.innerText = `+91 ${owner.phone || 'No phone'}`;
     if (editBtn) editBtn.onclick = () => { app.closeModal('modalViewOwner'); ownersModule.openEditDialog(id); };
 
     if (detailsEl) {
       detailsEl.innerHTML = `
-        <div><b>📍 Address:</b> ${owner.address || owner.village || '—'}</div>
-        <div><b>📅 Agreement:</b> ${owner.agreement_date || '—'}</div>
-        <div><b>🔐 Portal PIN:</b> ${owner.portal_pin || '—'}</div>
-        <div><b>📝 Notes:</b> ${owner.notes || '—'}</div>
+        <div style="display: flex; justify-content: space-between; padding: 2px 0;"><span style="color: var(--text-muted); font-size: 11px;">Address:</span> <span style="font-weight: 600; color: var(--text-primary);">${owner.address || owner.village || '—'}</span></div>
+        <div style="display: flex; justify-content: space-between; padding: 2px 0;"><span style="color: var(--text-muted); font-size: 11px;">Agreement:</span> <span style="font-weight: 600; color: var(--text-primary);">${owner.agreement_date || '—'}</span></div>
+        <div style="display: flex; justify-content: space-between; padding: 2px 0;"><span style="color: var(--text-muted); font-size: 11px;">Portal PIN:</span> <span style="font-weight: 600; color: var(--text-primary);">${owner.portal_pin || '—'}</span></div>
+        <div style="display: flex; justify-content: space-between; padding: 2px 0;"><span style="color: var(--text-muted); font-size: 11px;">Notes:</span> <span style="font-weight: 500; color: var(--text-secondary);">${owner.notes || '—'}</span></div>
         <hr style="border: none; border-top: 1px solid var(--border-subtle); margin: 8px 0;">
-        <div><b>🏦 Bank:</b> ${owner.bank_name || '—'}</div>
-        <div><b>A/c Name:</b> ${owner.account_holder_name || '—'}</div>
-        <div><b>A/c No:</b> ${owner.bank_acc || '—'}</div>
-        <div><b>IFSC:</b> ${owner.bank_ifsc || '—'}</div>
+        <div style="display: flex; justify-content: space-between; padding: 2px 0;"><span style="color: var(--text-muted); font-size: 11px;">Bank:</span> <span style="font-weight: 600; color: var(--text-primary);">${owner.bank_name || '—'}</span></div>
+        <div style="display: flex; justify-content: space-between; padding: 2px 0;"><span style="color: var(--text-muted); font-size: 11px;">A/c Name:</span> <span style="font-weight: 600; color: var(--text-primary);">${owner.account_holder_name || '—'}</span></div>
+        <div style="display: flex; justify-content: space-between; padding: 2px 0;"><span style="color: var(--text-muted); font-size: 11px;">A/c No:</span> <span style="font-family: monospace; font-weight: 600; color: var(--text-primary);">${owner.bank_acc || '—'}</span></div>
+        <div style="display: flex; justify-content: space-between; padding: 2px 0;"><span style="color: var(--text-muted); font-size: 11px;">IFSC:</span> <span style="font-family: monospace; font-weight: 600; color: var(--text-primary);">${owner.bank_ifsc || '—'}</span></div>
+        <div style="display: flex; justify-content: space-between; align-items: center; padding: 4px 0; margin-top: 2px;">
+          <span style="color: var(--text-muted); font-size: 11px;">UPI ID:</span> 
+          ${owner.upi_id ? `<span style="font-family: monospace; color: var(--accent-emerald-light); font-weight: 700; background: rgba(16,185,129,0.1); padding: 2px 7px; border-radius: 5px; border: 1px solid rgba(16,185,129,0.25); font-size: 11.5px;">${owner.upi_id}</span>` : '<span style="color: var(--text-muted);">—</span>'}
+        </div>
       `;
     }
 
@@ -386,7 +404,7 @@ const ownersModule = {
     }
 
     if (noteEl) {
-      noteEl.innerText = bal > 0 ? 'Outstanding advance balance' : '✔ No outstanding advance';
+      noteEl.innerText = bal > 0 ? 'Outstanding advance balance' : 'Settled (No outstanding advance)';
     }
 
     // Load Advances and Monthly Collections history for this owner

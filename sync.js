@@ -38,7 +38,7 @@ const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-
 
 const TABLE_SCHEMAS = {
   factories: ['id', 'app_user_id', 'name', 'address', 'phone', 'is_active', 'sync_id', 'created_at', 'updated_at'],
-  owners: ['id', 'app_user_id', 'name', 'phone', 'address', 'bank_name', 'account_holder_name', 'bank_acc', 'bank_ifsc', 'notes', 'agreement_date', 'portal_pin', 'is_active', 'sync_id', 'created_at', 'updated_at'],
+  owners: ['id', 'app_user_id', 'name', 'phone', 'address', 'bank_name', 'account_holder_name', 'bank_acc', 'bank_ifsc', 'upi_id', 'notes', 'agreement_date', 'portal_pin', 'is_active', 'sync_id', 'created_at', 'updated_at'],
   daily_collections: ['id', 'app_user_id', 'owner_id', 'session_id', 'date', 'gross_weight_kg', 'bag_weight_kg', 'net_weight_kg', 'rate_per_kg', 'amount', 'notes', 'meta', 'collector_name', 'staff_id', 'is_cash_paid', 'rate_locked', 'sync_id', 'created_at', 'updated_at'],
   factory_collections: ['id', 'app_user_id', 'session_id', 'factory_name', 'factory_id', 'date', 'gross_weight_kg', 'bag_weight_kg', 'net_weight_kg', 'rate_per_kg', 'amount', 'notes', 'sync_id', 'created_at', 'updated_at'],
   expenses: ['id', 'app_user_id', 'session_id', 'date', 'category', 'amount', 'notes', 'sync_id', 'created_at', 'updated_at'],
@@ -63,6 +63,7 @@ class SyncEngine extends EventEmitter {
     this.isSyncing = false;
     this._debounceTimer = null;
     this._heartbeatTimer = null;
+    this._unsupportedColumns = new Set();
 
     if (supabaseUrl && supabaseAnonKey) {
       this.initClient(supabaseUrl, supabaseAnonKey);
@@ -770,6 +771,9 @@ class SyncEngine extends EventEmitter {
     const clean = {};
     if (allowed && Array.isArray(allowed)) {
       for (const col of allowed) {
+        if (this._unsupportedColumns && this._unsupportedColumns.has(`${tableName}:${col}`)) {
+          continue;
+        }
         if (rowData[col] !== undefined) {
           clean[col] = rowData[col];
         }
@@ -911,8 +915,47 @@ class SyncEngine extends EventEmitter {
           .upsert(batchPayload, { onConflict: 'id' })
           .select('id, sync_id');
 
-        if (error) {
-          console.warn(`[SyncEngine] Batch push failed for ${tableName}: ${error.message}. Retrying individually...`);
+        let batchError = error;
+        if (batchError) {
+          const missingColMatch = batchError.message.match(/could not find the '(\w+)' column/i);
+          if (missingColMatch) {
+            const missingCol = missingColMatch[1];
+            if (!this._unsupportedColumns) this._unsupportedColumns = new Set();
+            this._unsupportedColumns.add(`${tableName}:${missingCol}`);
+            console.warn(`[SyncEngine] Column '${missingCol}' not found on cloud table '${tableName}'. Stripping and retrying batch...`);
+
+            for (const item of batchPayload) {
+              delete item[missingCol];
+            }
+
+            const retryBatchRes = await this.client
+              .from(tableName)
+              .upsert(batchPayload, { onConflict: 'id' })
+              .select('id, sync_id');
+
+            if (!retryBatchRes.error) {
+              batchError = null;
+              if (retryBatchRes.data && Array.isArray(retryBatchRes.data)) {
+                for (const item of retryBatchRes.data) {
+                  if (item.id) {
+                    this.localDb.run(
+                      `UPDATE ${tableName} SET sync_status = 1, cloud_id = ? WHERE id = ? OR sync_id = ?`,
+                      [item.id, item.id, item.sync_id || item.id]
+                    );
+                  }
+                }
+              }
+              this.localDb.markRecordsSynced(tableName, processedIds);
+              pushedCount += chunk.length;
+              continue;
+            } else {
+              batchError = retryBatchRes.error;
+            }
+          }
+        }
+
+        if (batchError) {
+          console.warn(`[SyncEngine] Batch push failed for ${tableName}: ${batchError.message}. Retrying individually...`);
           // Resilient individual retry with sanitized payload
           for (let j = 0; j < batchPayload.length; j++) {
             const item = batchPayload[j];
@@ -931,17 +974,27 @@ class SyncEngine extends EventEmitter {
                 pushedCount++;
               } else if (
                 indRes.error.message &&
-                indRes.error.message.toLowerCase().includes("could not find the 'meta' column")
+                indRes.error.message.toLowerCase().includes("could not find the")
               ) {
-                // Graceful backward compatibility until user runs supabase_scale_migration.sql
+                // Graceful backward compatibility for any missing column (meta, upi_id, etc.)
+                const colMatch = indRes.error.message.match(/could not find the '(\w+)' column/i);
                 const fallbackItem = { ...cleanItem };
-                delete fallbackItem.meta;
+                if (colMatch && colMatch[1]) {
+                  delete fallbackItem[colMatch[1]];
+                  if (!this._unsupportedColumns) this._unsupportedColumns = new Set();
+                  this._unsupportedColumns.add(`${tableName}:${colMatch[1]}`);
+                } else {
+                  delete fallbackItem.meta;
+                  delete fallbackItem.upi_id;
+                }
                 const fbRes = await this.client.from(tableName).upsert(fallbackItem, { onConflict: 'id' }).select('id');
                 if (!fbRes.error) {
                   const resId = fbRes.data?.[0]?.id || fallbackItem.id;
                   this.localDb.markRecordsSynced(tableName, [lid]);
                   this.localDb.run(`UPDATE ${tableName} SET cloud_id = ? WHERE id = ?`, [resId, lid]);
                   pushedCount++;
+                } else {
+                  console.warn(`[SyncEngine] Fallback push also failed for ${tableName} id ${lid}:`, fbRes.error.message);
                 }
               } else if (
                 indRes.error.message &&

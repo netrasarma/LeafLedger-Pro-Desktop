@@ -13,6 +13,7 @@ const { LocalDatabase } = require('./database');
 const { SafeVault, LicenseManager, getMachineId } = require('./security');
 const { SyncEngine } = require('./sync');
 const { ReceiptPrinter } = require('./printer');
+const QRCode = require('qrcode');
 
 let mainWindow = null;
 let splashWindow = null;
@@ -653,6 +654,73 @@ function registerIpcHandlers() {
   ipcMain.handle('system:openExternal', async (_, { url }) => {
     shell.openExternal(url);
     return true;
+  });
+
+  // --- Dynamic UPI & QR Code Generation ---
+  ipcMain.handle('payment:generateUpiQr', async (_, { upiId, name, amount, note }) => {
+    try {
+      if (!upiId) {
+        return { success: false, error: 'UPI ID is required' };
+      }
+      const cleanUpi = String(upiId).trim();
+      const cleanName = String(name || '').trim();
+      const amtNum = parseFloat(amount);
+      const amtStr = !isNaN(amtNum) && amtNum > 0 ? amtNum.toFixed(2) : '';
+
+      // Detailed remark for UPI scanner (Google Pay / PhonePe / Paytm)
+      let defaultNote = `LeafLedger - ${cleanName || 'Payee'}${amtStr ? ` - Rs.${amtStr}` : ''}`;
+      let cleanNote = String(note || defaultNote).replace(/[^\w\s\-\.\/]/g, ' ').replace(/\s+/g, ' ').trim();
+      if (cleanNote.length > 50) {
+        cleanNote = cleanNote.substring(0, 50).trim();
+      }
+
+      // Standard NPCI UPI URI Specification with Transaction Note (tn)
+      let upiUri = `upi://pay?pa=${encodeURIComponent(cleanUpi)}&pn=${encodeURIComponent(cleanName || 'Recipient')}&cu=INR`;
+      if (amtStr) {
+        upiUri += `&am=${amtStr}`;
+      }
+      if (cleanNote) {
+        upiUri += `&tn=${encodeURIComponent(cleanNote)}`;
+      }
+
+      const dataUrl = await QRCode.toDataURL(upiUri, {
+        errorCorrectionLevel: 'H',
+        margin: 1,
+        width: 380,
+        color: {
+          dark: '#091e3a',
+          light: '#ffffff',
+        },
+      });
+
+      return {
+        success: true,
+        uri: upiUri,
+        dataUrl,
+        qrDataUrl: dataUrl,
+        upiId: cleanUpi,
+        name: cleanName,
+        amount: amtStr,
+        note: cleanNote,
+      };
+    } catch (err) {
+      console.error('Failed to generate UPI QR:', err);
+      return { success: false, error: err.message };
+    }
+  });
+
+  ipcMain.handle('payment:generateQrDataUrl', async (_, { text }) => {
+    try {
+      if (!text) return { success: false, error: 'Text is required' };
+      const dataUrl = await QRCode.toDataURL(text, {
+        errorCorrectionLevel: 'M',
+        margin: 2,
+        width: 300,
+      });
+      return { success: true, dataUrl };
+    } catch (err) {
+      return { success: false, error: err.message };
+    }
   });
 
   // --- Splash Screen IPC ---

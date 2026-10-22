@@ -109,4 +109,10 @@ contextBridge.exposeInMainWorld('electronAPI', {
     getAppVersion: () => ipcRenderer.invoke('system:getAppVersion'),
     openExternal: (url) => ipcRenderer.invoke('system:openExternal', { url }),
   },
+
+  // Payment & QR Code Generator
+  payment: {
+    generateUpiQr: (params) => ipcRenderer.invoke('payment:generateUpiQr', params),
+    generateQrDataUrl: (text) => ipcRenderer.invoke('payment:generateQrDataUrl', { text }),
+  },
 });

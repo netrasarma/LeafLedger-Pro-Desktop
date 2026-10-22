@@ -129,6 +129,7 @@ class LocalDatabase {
         bank_acc TEXT,
         account_holder_name TEXT,
         bank_ifsc TEXT,
+        upi_id TEXT,
         notes TEXT,
         is_active INTEGER DEFAULT 1,
         portal_pin TEXT,
@@ -411,6 +412,7 @@ class LocalDatabase {
     safeAddColumn('owners', 'bank_acc', 'TEXT');
     safeAddColumn('owners', 'account_holder_name', 'TEXT');
     safeAddColumn('owners', 'bank_ifsc', 'TEXT');
+    safeAddColumn('owners', 'upi_id', 'TEXT');
     safeAddColumn('owners', 'notes', 'TEXT');
     safeAddColumn('owners', 'portal_pin', 'TEXT');
     safeAddColumn('owners', 'cloud_id', 'TEXT');

@@ -173,7 +173,7 @@ const ownersModule = {
           <!-- Adv Balance Chip -->
           <div>
             <span style="display: inline-block; padding: 3px 10px; border-radius: 6px; background: ${balBg}; color: ${balColor}; border: 1px solid ${balBorder}; font-weight: 700; font-family: var(--font-mono); font-size: 12px;">
-              ₹${bal.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
+              ₹ ${bal.toLocaleString('en-IN', { minimumFractionDigits: 2 })}
             </span>
           </div>
 
@@ -397,7 +397,7 @@ const ownersModule = {
     }
 
     if (chipEl) {
-      chipEl.innerText = `₹${bal.toLocaleString('en-IN', { minimumFractionDigits: 2 })}`;
+      chipEl.innerText = `₹ ${bal.toLocaleString('en-IN', { minimumFractionDigits: 2 })}`;
       chipEl.style.background = bal > 0 ? 'var(--accent-amber-dim)' : 'var(--accent-emerald-dim)';
       chipEl.style.color = bal > 0 ? 'var(--accent-amber)' : 'var(--accent-emerald)';
       chipEl.style.border = bal > 0 ? '1px solid rgba(217, 119, 6, 0.25)' : '1px solid rgba(22, 163, 74, 0.25)';
@@ -433,7 +433,7 @@ const ownersModule = {
                 <span style="font-weight: 600; color: var(--text-primary);">${r.payment_mode || 'Cash'}</span>
                 ${r.notes ? `<span style="color: var(--text-muted); margin-left: 6px;">• ${r.notes}</span>` : ''}
               </div>
-              <div class="mono" style="text-align: right; font-weight: 700; color: #ef4444;">₹${Math.round(r.amount).toLocaleString('en-IN')}</div>
+              <div class="mono" style="text-align: right; font-weight: 700; color: #ef4444;">₹ ${Math.round(r.amount).toLocaleString('en-IN')}</div>
             </div>
           `).join('');
           advHistoryEl.innerHTML = advHeader + advRows;
@@ -469,7 +469,7 @@ const ownersModule = {
               <div class="mono" style="font-weight: 700; color: var(--text-primary);">${c.period}</div>
               <div class="mono" style="text-align: right; color: var(--text-secondary);">${Math.round(c.gross).toLocaleString('en-IN')} kg</div>
               <div class="mono" style="text-align: right; font-weight: 600; color: var(--accent-emerald);">${Math.round(c.net).toLocaleString('en-IN')} kg</div>
-              <div class="mono" style="text-align: right; font-weight: 700; color: var(--accent-amber);">₹${Math.round(c.amt).toLocaleString('en-IN')}</div>
+              <div class="mono" style="text-align: right; font-weight: 700; color: var(--accent-amber);">₹ ${Math.round(c.amt).toLocaleString('en-IN')}</div>
             </div>
           `).join('');
           collHistoryEl.innerHTML = collHeader + collRows;

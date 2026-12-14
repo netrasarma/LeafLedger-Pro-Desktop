@@ -126,7 +126,7 @@ class ReceiptPrinter {
   <div class="row highlight"><span>NET WEIGHT:</span><span>${Number(netWeight).toFixed(2)} KG</span></div>
 
   ${Number(rate) > 0 ? `
-  <div class="row" style="margin-top:4px;"><span>Rate / Kg:</span><span class="val">₹${Number(rate).toFixed(2)}</span></div>
+  <div class="row" style="margin-top:4px;"><span>Rate / Kg:</span><span class="val">₹ ${Number(rate).toFixed(2)}</span></div>
   <div class="row highlight" style="margin-top:4px;"><span>EST. AMOUNT:</span><span>${ReceiptPrinter.formatCurrency(totalAmount)}</span></div>
   ` : `<div class="text-center" style="margin:4px 0;font-size:8px;color:#555;">[Monthly Rate Settlement Pending]</div>`}
 
@@ -331,8 +331,8 @@ class ReceiptPrinter {
   <div class="doc-header">
     <div>
       <div class="biz-name">${agentName}</div>
-      ${agentLocation ? `<div class="biz-sub">📍 ${agentLocation}</div>` : ''}
-      ${agentPhone ? `<div class="biz-sub">📞 ${agentPhone}</div>` : ''}
+      ${agentLocation ? `<div class="biz-sub"><i class="fas fa-map-marker-alt"></i> ${agentLocation}</div>` : ''}
+      ${agentPhone ? `<div class="biz-sub"><i class="fas fa-phone-alt"></i> ${agentPhone}</div>` : ''}
     </div>
     <div class="receipt-badge">
       <div class="receipt-label">Leaf Intake Receipt</div>
@@ -394,7 +394,7 @@ class ReceiptPrinter {
   <div class="amount-box">
     <div>
       <div class="amount-label">Rate per kg</div>
-      <div style="font-size:${isA4 ? '18px' : '15px'};font-weight:800;font-family:'Courier New',monospace;">₹${Number(rate).toFixed(2)}</div>
+      <div style="font-size:${isA4 ? '18px' : '15px'};font-weight:800;font-family:'Courier New',monospace;">₹ ${Number(rate).toFixed(2)}</div>
     </div>
     <div style="text-align:right;">
       <div class="amount-label">Estimated Amount Payable</div>
@@ -406,7 +406,7 @@ class ReceiptPrinter {
   </div>`}
 
   <!-- NOTES -->
-  ${notes ? `<div class="notes-box">📝 <strong>Note:</strong> ${notes}</div>` : ''}
+  ${notes ? `<div class="notes-box"><strong>Note:</strong> ${notes}</div>` : ''}
 
   <!-- FOOTER -->
   <div class="doc-footer">

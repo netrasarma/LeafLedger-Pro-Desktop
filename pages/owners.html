@@ -8,7 +8,7 @@
     </div>
 
     <button type="button" class="btn btn-primary btn-sm" style="height: 34px; border-radius: 8px; font-weight: 700; padding: 0 14px; font-size: 12.5px; display: inline-flex; align-items: center; gap: 6px;" onclick="ownersModule.openAddDialog()">
-      <span>＋</span>
+      <i class="fas fa-plus"></i>
       <span>Add Owner</span>
     </button>
   </header>
@@ -16,8 +16,8 @@
   <!-- Search & Filter Card -->
   <div style="background: var(--bg-card); border-radius: 12px; padding: 12px 18px; border: 1px solid var(--border-subtle); display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; gap: 14px; flex-wrap: wrap;">
     <div style="display: flex; align-items: center; gap: 10px; flex: 1; min-width: 240px; max-width: 380px;">
-      <span style="font-size: 15px; color: var(--text-muted);">🔍</span>
-      <input type="text" id="ownerSearchInput" class="form-input" placeholder="Search by name, phone, address…" style="height: 38px; border-radius: 10px;" oninput="ownersModule.filterOwners()">
+      <span style="font-size: 15px; color: var(--text-muted);"><i class="fas fa-search"></i></span>
+      <input type="text" id="ownerSearchInput" class="form-input" placeholder="Search by name, phone, address..." style="height: 38px; border-radius: 10px;" oninput="ownersModule.filterOwners()">
     </div>
 
     <!-- Status Tabs: All | Active | Disabled -->
@@ -56,14 +56,14 @@
       <div class="modal-header" style="padding: 16px 24px; border-bottom: 1px solid var(--border-subtle); flex-shrink: 0;">
         <div style="display: flex; align-items: center; gap: 10px;">
           <div style="width: 32px; height: 32px; border-radius: 8px; background: rgba(16, 185, 129, 0.15); display: flex; align-items: center; justify-content: center; font-size: 16px;">
-            👤
+            <i class="fas fa-user-circle" style="color: var(--accent-emerald);"></i>
           </div>
           <div>
             <h3 class="modal-title" id="modalOwnerTitle" style="margin: 0; font-size: 17px; font-weight: 800;">Add New Garden Owner</h3>
             <p style="margin: 2px 0 0 0; font-size: 11px; color: var(--text-muted);">Register grower profile, portal authentication & banking coordinates</p>
           </div>
         </div>
-        <button class="modal-close-btn" onclick="app.closeModal('modalAddOwner')">✕</button>
+        <button class="modal-close-btn" onclick="app.closeModal('modalAddOwner')"><i class="fas fa-times"></i></button>
       </div>
 
       <div class="modal-body" style="padding: 20px 24px; overflow-y: auto; flex: 1;">
@@ -78,7 +78,7 @@
               <!-- Section 1 Header: Basic Information -->
               <div style="display: flex; align-items: center; gap: 8px;">
                 <div style="width: 3px; height: 16px; background: var(--accent-emerald); border-radius: 2px;"></div>
-                <span style="font-size: 13px; font-weight: 700; color: var(--accent-emerald-light);">👤 &nbsp;Basic Information</span>
+                <span style="font-size: 13px; font-weight: 700; color: var(--accent-emerald-light);"><i class="fas fa-user"></i> &nbsp;Basic Information</span>
               </div>
 
               <div class="form-group" style="margin-bottom: 0;">
@@ -104,7 +104,7 @@
               <!-- Section 2 Header: Grower Portal Access -->
               <div style="display: flex; align-items: center; gap: 8px; margin-top: 6px; border-top: 1px solid var(--border-subtle); padding-top: 12px;">
                 <div style="width: 3px; height: 16px; background: var(--accent-emerald); border-radius: 2px;"></div>
-                <span style="font-size: 13px; font-weight: 700; color: var(--accent-emerald-light);">🔐 &nbsp;Grower Portal Access</span>
+                <span style="font-size: 13px; font-weight: 700; color: var(--accent-emerald-light);"><i class="fas fa-lock"></i> &nbsp;Grower Portal Access</span>
               </div>
 
               <div class="form-group" style="margin-bottom: 0;">
@@ -121,7 +121,7 @@
               <!-- Section 3 Header: Bank Details -->
               <div style="display: flex; align-items: center; gap: 8px;">
                 <div style="width: 3px; height: 16px; background: var(--accent-emerald); border-radius: 2px;"></div>
-                <span style="font-size: 13px; font-weight: 700; color: var(--accent-emerald-light);">🏦 &nbsp;Bank Details</span>
+                <span style="font-size: 13px; font-weight: 700; color: var(--accent-emerald-light);"><i class="fas fa-university"></i> &nbsp;Bank Details</span>
               </div>
 
               <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
@@ -206,7 +206,7 @@
         </div>
         <div style="display: flex; align-items: center; gap: 8px;">
           <button type="button" class="btn btn-secondary btn-sm" id="viewOwnerEditBtn" style="height: 32px; padding: 0 14px; font-weight: 600; font-size: 12px; border-radius: 8px;">Edit</button>
-          <button type="button" class="modal-close-btn modal-close-btn-light" onclick="app.closeModal('modalViewOwner')" title="Close (Esc)">✕</button>
+          <button type="button" class="modal-close-btn modal-close-btn-light" onclick="app.closeModal('modalViewOwner')" title="Close (Esc)"><i class="fas fa-times"></i></button>
         </div>
       </div>
 

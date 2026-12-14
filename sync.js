@@ -14,7 +14,7 @@ const { EventEmitter } = require('node:events');
 const crypto = require('node:crypto');
 const { createClient } = require('@supabase/supabase-js');
 
-const PARENT_TABLES = ['sessions', 'factories', 'owners', 'staff_accounts', 'workers'];
+const PARENT_TABLES = ['factories', 'owners', 'staff_accounts', 'workers'];
 const CHILD_TABLES = [
   'daily_collections',
   'advances',
@@ -26,9 +26,11 @@ const CHILD_TABLES = [
   'worker_payouts',
 ];
 
+// Note: 'sessions' is static catalog data in the unified annual season architecture (Season 2026).
+// It contains no dynamic user modifications and is refreshed only on initial login, not during delta syncs.
+
 const FK_MAP = {
   owner_id: 'owners',
-  session_id: 'sessions',
   staff_id: 'staff_accounts',
   factory_id: 'factories',
   worker_id: 'workers',
@@ -38,15 +40,14 @@ const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-
 
 const TABLE_SCHEMAS = {
   factories: ['id', 'app_user_id', 'name', 'address', 'phone', 'is_active', 'sync_id', 'created_at', 'updated_at'],
-  owners: ['id', 'app_user_id', 'name', 'phone', 'address', 'bank_name', 'account_holder_name', 'bank_acc', 'bank_ifsc', 'upi_id', 'notes', 'agreement_date', 'portal_pin', 'is_active', 'sync_id', 'created_at', 'updated_at'],
-  daily_collections: ['id', 'app_user_id', 'owner_id', 'session_id', 'date', 'gross_weight_kg', 'bag_weight_kg', 'net_weight_kg', 'rate_per_kg', 'amount', 'notes', 'meta', 'collector_name', 'staff_id', 'is_cash_paid', 'rate_locked', 'sync_id', 'created_at', 'updated_at'],
-  factory_collections: ['id', 'app_user_id', 'session_id', 'factory_name', 'factory_id', 'date', 'gross_weight_kg', 'bag_weight_kg', 'net_weight_kg', 'rate_per_kg', 'amount', 'notes', 'sync_id', 'created_at', 'updated_at'],
-  expenses: ['id', 'app_user_id', 'session_id', 'date', 'category', 'amount', 'notes', 'sync_id', 'created_at', 'updated_at'],
-  advances: ['id', 'app_user_id', 'owner_id', 'session_id', 'date', 'amount', 'payment_mode', 'notes', 'sync_id', 'created_at', 'updated_at'],
-  monthly_payments: ['id', 'app_user_id', 'owner_id', 'session_id', 'month', 'year', 'total_gross_kg', 'total_net_kg', 'total_amount', 'advance_deducted', 'net_paid', 'payment_mode', 'notes', 'is_paid', 'payment_date', 'sync_id', 'created_at', 'updated_at'],
-  factory_payments: ['id', 'app_user_id', 'session_id', 'factory_name', 'factory_id', 'month', 'year', 'total_weight_kg', 'total_amount', 'amount_received', 'payment_mode', 'payment_date', 'reference_no', 'notes', 'sync_id', 'created_at', 'updated_at'],
-  staff_accounts: ['id', 'owner_id', 'username', 'full_name', 'mobile_number', 'is_active', 'allow_collector', 'password', 'display_mpin', 'sync_id', 'created_at', 'updated_at'],
-  sessions: ['id', 'app_user_id', 'name', 'is_active', 'start_date', 'sync_id', 'created_at'],
+  owners: ['id', 'app_user_id', 'name', 'code', 'phone', 'address', 'village', 'bank_name', 'account_holder_name', 'bank_acc', 'bank_ifsc', 'upi_id', 'notes', 'agreement_date', 'portal_pin', 'is_active', 'sync_id', 'created_at', 'updated_at'],
+  daily_collections: ['id', 'app_user_id', 'owner_id', 'date', 'gross_weight_kg', 'bag_weight_kg', 'net_weight_kg', 'rate_per_kg', 'amount', 'notes', 'meta', 'collector_name', 'staff_id', 'is_cash_paid', 'rate_locked', 'sync_id', 'created_at', 'updated_at'],
+  factory_collections: ['id', 'app_user_id', 'factory_name', 'factory_id', 'date', 'gross_weight_kg', 'bag_weight_kg', 'net_weight_kg', 'rate_per_kg', 'amount', 'notes', 'sync_id', 'created_at', 'updated_at'],
+  expenses: ['id', 'app_user_id', 'date', 'category', 'amount', 'notes', 'sync_id', 'created_at', 'updated_at'],
+  advances: ['id', 'app_user_id', 'owner_id', 'date', 'amount', 'payment_mode', 'notes', 'sync_id', 'created_at', 'updated_at'],
+  monthly_payments: ['id', 'app_user_id', 'owner_id', 'month', 'year', 'total_gross_kg', 'total_net_kg', 'total_amount', 'advance_deducted', 'net_paid', 'payment_mode', 'notes', 'is_paid', 'payment_date', 'sync_id', 'created_at', 'updated_at'],
+  factory_payments: ['id', 'app_user_id', 'factory_name', 'factory_id', 'month', 'year', 'total_weight_kg', 'total_amount', 'amount_received', 'payment_mode', 'payment_date', 'reference_no', 'notes', 'sync_id', 'created_at', 'updated_at'],
+  staff_accounts: ['id', 'owner_id', 'username', 'full_name', 'mobile_number', 'is_active', 'allow_collector', 'allow_collector_mobile', 'auth_id', 'password', 'display_mpin', 'sync_id', 'created_at', 'updated_at'],
   workers: ['id', 'app_user_id', 'name', 'phone', 'emergency_phone', 'worker_type', 'rate', 'designation', 'status', 'joined_date', 'address', 'id_proof_number', 'bank_name', 'bank_acc', 'bank_ifsc', 'upi_id', 'notes', 'sync_id', 'created_at', 'updated_at'],
   worker_attendance: ['id', 'app_user_id', 'worker_id', 'date', 'status', 'wage_earned', 'overtime_hours', 'is_paid', 'notes', 'sync_id', 'created_at', 'updated_at'],
   worker_payouts: ['id', 'app_user_id', 'worker_id', 'payout_type', 'amount', 'period_start', 'period_end', 'payment_date', 'payment_mode', 'notes', 'sync_id', 'created_at', 'updated_at'],
@@ -62,8 +63,13 @@ class SyncEngine extends EventEmitter {
     this.realtimeChannel = null;
     this.isSyncing = false;
     this._debounceTimer = null;
+    this._pendingSyncTables = new Set();
+    this._syncAllPending = false;
     this._heartbeatTimer = null;
     this._unsupportedColumns = new Set();
+    this._failureTracker = this._loadFailureTracker();
+    this._isPaused = false;
+    this._resumeActiveRetries();
 
     if (supabaseUrl && supabaseAnonKey) {
       this.initClient(supabaseUrl, supabaseAnonKey);
@@ -222,12 +228,16 @@ class SyncEngine extends EventEmitter {
         // Mount private SQLite database for this user
         this.localDb.switchUser(profile.id);
 
-        // Save local session in SQLite
+        // Save local session in SQLite (with salted hash, never plaintext)
         this.localDb.setSetting('current_app_user_id', profile.id);
         this.localDb.setSetting('last_login_username', cleanPhone);
         this.localDb.setSetting('agent_name', profile.full_name || 'Agent');
         this.localDb.setSetting('agent_phone', cleanPhone);
-        this.localDb.setSetting('app_password', password);
+        const salt = this.localDb.getSetting('app_salt', '') || crypto.randomUUID();
+        const pwdHash = crypto.createHash('sha256').update(password + salt).digest('hex');
+        this.localDb.setSetting('app_salt', salt);
+        this.localDb.setSetting('app_password_hash', pwdHash);
+        this.localDb.setSetting('app_password', ''); // Wipe legacy plaintext password
 
         if (authData?.session) {
           this.localDb.setSetting('sb_access_token', authData.session.access_token);
@@ -239,7 +249,7 @@ class SyncEngine extends EventEmitter {
 
         // Start real-time subscription and background sync
         this.initRealtimeSubscription(profile.id);
-        this.startBackgroundSync(60000);
+        this.startBackgroundSync(300000);
 
         // Run fresh full sync for this user to align records
         setTimeout(() => this.runFullSync(true), 500);
@@ -287,22 +297,23 @@ class SyncEngine extends EventEmitter {
           if (uid) {
             this.localDb.switchUser(uid);
             this.initRealtimeSubscription(uid);
-            this.startBackgroundSync(60000);
+            this.startBackgroundSync(300000);
             return true;
           }
         }
       }
 
-      // Fallback: authenticate with saved phone & password
+      // Fallback: restore local session if previously authenticated
       const savedPhone =
         this.localDb.getSetting('last_login_username', '') ||
         this.localDb.getSetting('agent_phone', '');
-      const savedPwd = this.localDb.getSetting('app_password', '');
+      const uid = this.localDb.getSetting('current_app_user_id', '');
 
-      if (savedPhone && savedPwd) {
-        console.log('[SyncEngine] Restoring session via saved credentials for:', savedPhone);
-        const res = await this.signIn(savedPhone, savedPwd);
-        return Boolean(res?.success);
+      if (savedPhone && uid) {
+        console.log('[SyncEngine] Restoring local session for:', savedPhone);
+        this.localDb.switchUser(uid);
+        this.startBackgroundSync(300000);
+        return true;
       }
 
       return false;
@@ -314,9 +325,27 @@ class SyncEngine extends EventEmitter {
 
   _offlineVerify(phone, password, cloudError) {
     const savedPhone = this.localDb.getSetting('last_login_username', '');
-    const savedPwd = this.localDb.getSetting('app_password', '');
+    const savedSalt = this.localDb.getSetting('app_salt', '');
+    const savedHash = this.localDb.getSetting('app_password_hash', '');
+    const legacyPwd = this.localDb.getSetting('app_password', '');
 
-    if (savedPhone && savedPhone === phone && savedPwd && savedPwd === password) {
+    let isValid = false;
+    if (savedSalt && savedHash) {
+      const computed = crypto.createHash('sha256').update(password + savedSalt).digest('hex');
+      isValid = (computed === savedHash);
+    } else if (legacyPwd) {
+      isValid = (legacyPwd === password);
+      // Auto-migrate legacy plaintext password to salted hash
+      if (isValid) {
+        const newSalt = crypto.randomUUID();
+        const newHash = crypto.createHash('sha256').update(password + newSalt).digest('hex');
+        this.localDb.setSetting('app_salt', newSalt);
+        this.localDb.setSetting('app_password_hash', newHash);
+        this.localDb.setSetting('app_password', '');
+      }
+    }
+
+    if (savedPhone && savedPhone === phone && isValid) {
       const name = this.localDb.getSetting('agent_name', 'Agent');
       const uid = this.localDb.getSetting('current_app_user_id', 'local_user');
       return {
@@ -484,21 +513,51 @@ class SyncEngine extends EventEmitter {
       const channelName = `llp_realtime_${appUserId}`;
       console.log(`[SyncEngine] Subscribing to Supabase Realtime channel: ${channelName}`);
 
-      this.realtimeChannel = this.client
-        .channel(channelName)
-        .on(
+      const channel = this.client.channel(channelName);
+      const onEvent = async (payload) => {
+        await this._handleRealtimeEvent(payload, appUserId);
+      };
+
+      const tenantTables = [
+        'daily_collections',
+        'advances',
+        'expenses',
+        'factory_collections',
+        'factory_payments',
+        'monthly_payments',
+        'owners',
+        'factories',
+        'workers',
+        'worker_attendance',
+        'worker_payouts'
+      ];
+
+      for (const t of tenantTables) {
+        channel.on(
           'postgres_changes',
-          { event: '*', schema: 'public' },
-          async (payload) => {
-            await this._handleRealtimeEvent(payload, appUserId);
-          }
-        )
-        .subscribe((status, err) => {
-          console.log(`[SyncEngine] Realtime channel status: ${status}`);
-          if (err) {
-            console.error('[SyncEngine] Realtime subscription error:', err);
-          }
-        });
+          { event: '*', schema: 'public', table: t, filter: `app_user_id=eq.${appUserId}` },
+          onEvent
+        );
+      }
+
+      channel.on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'staff_accounts', filter: `owner_id=eq.${appUserId}` },
+        onEvent
+      );
+
+      channel.on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'app_users', filter: `id=eq.${appUserId}` },
+        onEvent
+      );
+
+      this.realtimeChannel = channel.subscribe((status, err) => {
+        console.log(`[SyncEngine] Realtime channel status: ${status}`);
+        if (err) {
+          console.error('[SyncEngine] Realtime subscription error:', err);
+        }
+      });
     } catch (err) {
       console.error('[SyncEngine] Failed to setup realtime subscription:', err);
     }
@@ -519,7 +578,7 @@ class SyncEngine extends EventEmitter {
       const allSupported = [...PARENT_TABLES, ...CHILD_TABLES];
       if (!allSupported.includes(table)) return;
 
-      console.log(`[SyncEngine Realtime] ⚡ Event ${eventType} on ${table}`);
+      console.log(`[SyncEngine Realtime] Event ${eventType} on ${table}`);
 
       if (eventType === 'DELETE') {
         const delId = oldRec?.id || oldRec?.sync_id;
@@ -556,7 +615,7 @@ class SyncEngine extends EventEmitter {
             this.localDb.setSetting(`last_sync_${table}`, ts);
           }
         }
-        console.log(`[SyncEngine Realtime] ✅ Applied ${eventType} on ${table} locally.`);
+        console.log(`[SyncEngine Realtime] Applied ${eventType} on ${table} locally.`);
         this.emit('data-changed', { table, action: eventType, row: cleanRow });
       }
     } catch (err) {
@@ -569,7 +628,7 @@ class SyncEngine extends EventEmitter {
   // ==========================================================================
   _warmTranslationCache() {
     const cache = {};
-    const tables = ['owners', 'sessions', 'staff_accounts', 'factories'];
+    const tables = ['owners', 'staff_accounts', 'factories'];
     for (const t of tables) {
       const rows = this.localDb.query(
         `SELECT id, cloud_id FROM ${t} WHERE cloud_id IS NOT NULL AND cloud_id != ''`
@@ -706,51 +765,68 @@ class SyncEngine extends EventEmitter {
         : this.localDb.getSetting(`last_sync_${tableName}`, '1970-01-01T00:00:00.000Z');
 
       const ownerCol = tableName === 'staff_accounts' ? 'owner_id' : 'app_user_id';
-
-      let query = this.client.from(tableName).select('*').eq(ownerCol, appUserId);
-      if (tableName !== 'sessions') {
-        query = query.gt('updated_at', lastSync);
-      }
-
-      let { data: cloudRecords, error } = await query;
-      if (error) {
-        // Fallback to created_at if updated_at is missing on the remote table
-        const fallbackQuery = this.client
-          .from(tableName)
-          .select('*')
-          .eq(ownerCol, appUserId)
-          .gt('created_at', lastSync);
-        const fbRes = await fallbackQuery;
-        if (!fbRes.error && fbRes.data) {
-          cloudRecords = fbRes.data;
-        } else {
-          console.warn(`[SyncEngine] Delta fetch for ${tableName} failed:`, error.message);
-          return 0;
-        }
-      }
-
-      if (!cloudRecords || cloudRecords.length === 0) return 0;
-
+      const orderCol = 'updated_at';
+      const PAGE_SIZE = 500;
+      let page = 0;
+      let hasMore = true;
       let pullCount = 0;
       let maxTs = lastSync;
 
-      for (const remote of cloudRecords) {
-        const syncId = remote.sync_id || `supa_${remote.id}`;
+      while (hasMore) {
+        let query = this.client
+          .from(tableName)
+          .select('*')
+          .eq(ownerCol, appUserId)
+          .gt('updated_at', lastSync);
 
-        // Ghost shield check: Never resurrect deleted records
-        if (
-          this.localDb.getOne('SELECT sync_id FROM deleted_tombstones WHERE sync_id = ?', [syncId])
-        ) {
-          continue;
+        let { data: cloudRecords, error } = await query
+          .order(orderCol, { ascending: true })
+          .range(page * PAGE_SIZE, (page + 1) * PAGE_SIZE - 1);
+
+        if (error) {
+          // Fallback to created_at if updated_at is missing on the remote table
+          const fbRes = await this.client
+            .from(tableName)
+            .select('*')
+            .eq(ownerCol, appUserId)
+            .gt('created_at', lastSync)
+            .order('created_at', { ascending: true })
+            .range(page * PAGE_SIZE, (page + 1) * PAGE_SIZE - 1);
+
+          if (!fbRes.error && fbRes.data) {
+            cloudRecords = fbRes.data;
+          } else {
+            console.warn(`[SyncEngine] Delta fetch for ${tableName} failed:`, error.message);
+            break;
+          }
         }
 
-        const cleanRow = this._translateFksForPull(tableName, remote, cache);
-        const changed = this.localDb.upsertFromCloud(tableName, cleanRow);
-        if (changed) pullCount++;
+        if (!cloudRecords || cloudRecords.length === 0) break;
 
-        const recTs = remote.updated_at || remote.created_at;
-        if (recTs && new Date(recTs).getTime() > new Date(maxTs).getTime()) {
-          maxTs = recTs;
+        for (const remote of cloudRecords) {
+          const syncId = remote.sync_id || `supa_${remote.id}`;
+
+          // Ghost shield check: Never resurrect deleted records
+          if (
+            this.localDb.getOne('SELECT sync_id FROM deleted_tombstones WHERE sync_id = ?', [syncId])
+          ) {
+            continue;
+          }
+
+          const cleanRow = this._translateFksForPull(tableName, remote, cache);
+          const changed = this.localDb.upsertFromCloud(tableName, cleanRow);
+          if (changed) pullCount++;
+
+          const recTs = remote.updated_at || remote.created_at;
+          if (recTs && new Date(recTs).getTime() > new Date(maxTs).getTime()) {
+            maxTs = recTs;
+          }
+        }
+
+        if (cloudRecords.length < PAGE_SIZE) {
+          hasMore = false;
+        } else {
+          page++;
         }
       }
 
@@ -863,11 +939,127 @@ class SyncEngine extends EventEmitter {
     return clean;
   }
 
+  _loadFailureTracker() {
+    try {
+      if (!this.localDb || typeof this.localDb.getSetting !== 'function') return new Map();
+      const raw = this.localDb.getSetting('sync_failure_tracker', '');
+      if (!raw) return new Map();
+      const parsed = JSON.parse(raw);
+      const allSupported = [...PARENT_TABLES, ...CHILD_TABLES];
+      let map = new Map();
+      if (Array.isArray(parsed)) {
+        map = new Map(parsed);
+      } else if (parsed && typeof parsed === 'object') {
+        map = new Map(Object.entries(parsed));
+      }
+      // Purge any tracker keys that do not correspond to local SQLite tables (e.g. app_users)
+      for (const key of map.keys()) {
+        const tbl = key.split(':')[0];
+        if (!allSupported.includes(tbl)) {
+          map.delete(key);
+        }
+      }
+      return map;
+    } catch (e) {
+      console.warn('[SyncEngine] Failed to load failure tracker from DB:', e?.message);
+      return new Map();
+    }
+  }
+
+  _persistFailureTracker() {
+    try {
+      if (!this.localDb || typeof this.localDb.setSetting !== 'function') return;
+      if (!this._failureTracker || this._failureTracker.size === 0) {
+        this.localDb.setSetting('sync_failure_tracker', '');
+        return;
+      }
+      const serialized = JSON.stringify(Array.from(this._failureTracker.entries()));
+      this.localDb.setSetting('sync_failure_tracker', serialized);
+    } catch (e) {
+      console.warn('[SyncEngine] Failed to persist failure tracker to DB:', e?.message);
+    }
+  }
+
+  _deleteFailure(tableName, id) {
+    if (!this._failureTracker) return;
+    const key = `${tableName}:${id}`;
+    if (this._failureTracker.has(key)) {
+      this._failureTracker.delete(key);
+      this._persistFailureTracker();
+    }
+  }
+
+  _resumeActiveRetries() {
+    if (!this._failureTracker || this._failureTracker.size === 0) return;
+    const now = Date.now();
+    const allSupported = [...PARENT_TABLES, ...CHILD_TABLES];
+    for (const [key, item] of this._failureTracker.entries()) {
+      const parts = key.split(':');
+      const tableName = parts[0];
+      if (!tableName || !allSupported.includes(tableName)) {
+        this._failureTracker.delete(key);
+        continue;
+      }
+      const delay = Math.max(0, (item.nextRetry || 0) - now);
+      setTimeout(() => {
+        const current = this._failureTracker?.get(key);
+        if (current && Date.now() >= (current.nextRetry || 0)) {
+          this.smartSync(tableName);
+        }
+      }, delay + 50);
+    }
+  }
+
+  _recordFailure(tableName, lid, errorMessage) {
+    if (!this._failureTracker) this._failureTracker = new Map();
+    const key = `${tableName}:${lid}`;
+    const current = this._failureTracker.get(key) || { attempts: 0 };
+    current.attempts += 1;
+    current.lastError = errorMessage;
+
+    if (current.attempts <= 5) {
+      const delayMs = Math.pow(2, current.attempts) * 2000 + Math.floor(Math.random() * 1000);
+      current.nextRetry = Date.now() + delayMs;
+      this._failureTracker.set(key, current);
+      this._persistFailureTracker();
+      console.warn(`[SyncEngine] Backing off record ${lid} in ${tableName} (attempt ${current.attempts}/5, retry in ${Math.round(delayMs / 1000)}s): ${errorMessage}`);
+
+      // Active Backoff Scheduling: automatically trigger smartSync when the backoff delay expires
+      setTimeout(() => {
+        const item = this._failureTracker?.get(key);
+        if (item && Date.now() >= item.nextRetry) {
+          this.smartSync(tableName);
+        }
+      }, delayMs + 50);
+    } else {
+      // Move to Dead-Letter Queue state (sync_status = -1) so it stops blocking periodic syncs
+      try {
+        this.localDb.run(`UPDATE ${tableName} SET sync_status = -1 WHERE id = ?`, [lid]);
+      } catch (_) {}
+      this._failureTracker.delete(key);
+      this._persistFailureTracker();
+      console.error(`[SyncEngine] Moving record ${lid} in ${tableName} to Dead-Letter Queue (sync_status = -1, failed 5 retries):`, errorMessage);
+      this.emit('action-needed', {
+        type: 'sync_dlq',
+        tableName,
+        recordId: lid,
+        error: errorMessage
+      });
+    }
+  }
+
   async _pushDirtyRecords(tableName, appUserId, cache) {
     if (!this.client) return 0;
     try {
-      const dirtyRecords = this.localDb.getDirtyRecords(tableName, 500);
-      if (!dirtyRecords || dirtyRecords.length === 0) return 0;
+      const rawDirtyRecords = this.localDb.getDirtyRecords(tableName, 500);
+      if (!rawDirtyRecords || rawDirtyRecords.length === 0) return 0;
+
+      const now = Date.now();
+      const dirtyRecords = rawDirtyRecords.filter((row) => {
+        const tracker = this._failureTracker?.get(`${tableName}:${row.id}`);
+        return !tracker || !tracker.nextRetry || tracker.nextRetry <= now;
+      });
+      if (dirtyRecords.length === 0) return 0;
 
       let pushedCount = 0;
       const CHUNK_SIZE = 50;
@@ -910,9 +1102,195 @@ class SyncEngine extends EventEmitter {
           processedIds.push(localId);
         }
 
+        if (tableName === 'monthly_payments') {
+          for (let idx = 0; idx < chunk.length; idx++) {
+            const row = chunk[idx];
+            const localId = processedIds[idx];
+            const pushData = batchPayload[idx];
+
+            // Canonical deterministic sync_id across mobile and desktop
+            pushData.sync_id = `settle_${appUserId}_${pushData.owner_id}_${pushData.year}_${String(pushData.month).padStart(2, '0')}`;
+
+            let pushed = false;
+            let lastRpcError = null;
+            const allowAmendment = Boolean(row.is_amended || pushData.allow_amendment);
+            const expectedUpdatedAt = row.last_cloud_updated_at || null;
+            const expectedVersion = row.cloud_version || null;
+            const operationId = pushData.operation_id || row.operation_id || ('op_dsk_m_' + row.id + '_' + Date.now());
+            const amendmentReason = String(pushData.amendment_reason || row.amendment_reason || (allowAmendment ? (row.notes || 'Desktop settlement amendment') : ''));
+
+            // 1. Try atomic database RPC with amendment protection & idempotency
+            try {
+              const { data: rpcRes, error: rpcErr } = await this.client.rpc('record_monthly_settlement', {
+                p_owner_id: pushData.owner_id,
+                p_month: parseInt(pushData.month, 10),
+                p_year: parseInt(pushData.year, 10),
+                p_total_gross_kg: Number(pushData.total_gross_kg || pushData.gross_weight || 0),
+                p_total_net_kg: Number(pushData.total_net_kg || pushData.net_weight || 0),
+                p_total_amount: Number(pushData.total_amount || pushData.gross_amount || 0),
+                p_advance_deducted: Number(pushData.advance_deducted || 0),
+                p_net_paid: Number(pushData.final_paid_amount || pushData.net_paid || pushData.net_payable || 0),
+                p_payment_mode: String(pushData.payment_mode || 'Cash'),
+                p_notes: String(pushData.notes || ''),
+                p_payment_date: String(pushData.payment_date || new Date().toISOString().split('T')[0]),
+                p_is_paid: pushData.is_paid ? 1 : 0,
+                p_sync_id: pushData.sync_id,
+                p_allow_amendment: allowAmendment,
+                p_operation_id: operationId,
+                p_expected_updated_at: expectedUpdatedAt,
+                p_amendment_reason: amendmentReason,
+                p_expected_version: expectedVersion
+              });
+
+              if (!rpcErr && rpcRes && rpcRes.success) {
+                pushed = true;
+                const srvRec = rpcRes.record;
+                if (srvRec && srvRec.id) {
+                  if (rpcRes.status === 'ALREADY_FINALIZED') {
+                    // Reconcile local settlement with cloud authoritative record (Full-field fidelity)
+                    this.localDb.run(`
+                      UPDATE monthly_payments SET
+                        cloud_id = ?, sync_id = ?,
+                        total_gross_kg = ?, total_net_kg = ?, gross_weight = ?, net_weight = ?,
+                        total_amount = ?, gross_amount = ?,
+                        advance_deducted = ?, total_advances = ?,
+                        final_paid_amount = ?, net_paid = ?, net_payable = ?,
+                        payment_mode = ?, payment_date = ?, notes = ?,
+                        is_paid = ?, sync_status = 1, updated_at = CURRENT_TIMESTAMP,
+                        last_cloud_updated_at = ?, cloud_version = ?, is_amended = 0,
+                        amendment_reason = ''
+                      WHERE id = ? OR sync_id = ?
+                    `, [
+                      srvRec.id, srvRec.sync_id || pushData.sync_id,
+                      srvRec.total_gross_kg || 0, srvRec.total_net_kg || 0, srvRec.total_gross_kg || 0, srvRec.total_net_kg || 0,
+                      srvRec.total_amount || 0, srvRec.total_amount || 0,
+                      srvRec.advance_deducted || 0, srvRec.advance_deducted || 0,
+                      srvRec.final_paid_amount || srvRec.net_paid || 0, srvRec.net_paid || srvRec.final_paid_amount || 0, srvRec.net_paid || srvRec.final_paid_amount || 0,
+                      srvRec.payment_mode || 'Cash', srvRec.payment_date || '', srvRec.notes || '',
+                      (srvRec.is_paid ? 1 : 0), srvRec.updated_at, srvRec.version || 1, localId, pushData.sync_id
+                    ]);
+                  } else {
+                    this.localDb.run(`
+                      UPDATE monthly_payments SET
+                        cloud_id = ?, sync_status = 1,
+                        last_cloud_updated_at = ?, cloud_version = ?, is_amended = 0
+                      WHERE id = ?
+                    `, [srvRec.id, srvRec.updated_at, srvRec.version || 1, localId]);
+                  }
+                  this.localDb.markRecordsSynced('monthly_payments', [localId]);
+                  this._deleteFailure('monthly_payments', localId);
+                  pushedCount++;
+                }
+              } else if (rpcRes && rpcRes.status === 'CONCURRENCY_CONFLICT') {
+                lastRpcError = `Conflict: Settlement modified on another device. Please refresh data.`;
+                console.warn('[Sync] Monthly settlement concurrency conflict:', rpcRes.message);
+              } else {
+                lastRpcError = rpcErr?.message || rpcRes?.message || 'record_monthly_settlement rejected';
+              }
+            } catch (err) {
+              lastRpcError = err.message;
+            }
+
+            // Strictly route through RPC: Do NOT fall back to direct table upserts which bypass audit & finalization rules
+            if (!pushed) {
+              this._recordFailure('monthly_payments', localId, lastRpcError || 'Settlement RPC unavailable or rejected write');
+            }
+          }
+          continue;
+        }
+
+        if (tableName === 'factory_payments') {
+          for (let idx = 0; idx < chunk.length; idx++) {
+            const row = chunk[idx];
+            const localId = processedIds[idx];
+            const pushData = batchPayload[idx];
+
+            pushData.sync_id = `fact_pay_${appUserId}_${pushData.factory_id}_${pushData.year}_${String(pushData.month).padStart(2, '0')}`;
+
+            let pushed = false;
+            let lastRpcError = null;
+            const allowAmendment = Boolean(row.is_amended || pushData.allow_amendment);
+            const expectedUpdatedAt = row.last_cloud_updated_at || null;
+            const expectedVersion = row.cloud_version || null;
+            const operationId = pushData.operation_id || row.operation_id || ('op_dsk_fp_' + row.id + '_' + Date.now());
+            const amendmentReason = String(pushData.amendment_reason || row.amendment_reason || (allowAmendment ? (row.notes || 'Desktop factory amendment') : ''));
+
+            try {
+              const { data: rpcRes, error: rpcErr } = await this.client.rpc('record_factory_settlement', {
+                p_factory_id: pushData.factory_id,
+                p_month: parseInt(pushData.month, 10),
+                p_year: parseInt(pushData.year, 10),
+                p_total_weight_kg: Number(pushData.total_weight_kg || 0),
+                p_total_amount: Number(pushData.total_amount || pushData.amount || 0),
+                p_amount_received: Number(pushData.amount_received || pushData.amount || 0),
+                p_amount: Number(pushData.amount_received || pushData.amount || 0),
+                p_payment_mode: String(pushData.payment_mode || 'Bank Transfer'),
+                p_notes: String(pushData.notes || ''),
+                p_payment_date: String(pushData.payment_date || new Date().toISOString().split('T')[0]),
+                p_reference_no: String(pushData.reference_no || ''),
+                p_sync_id: pushData.sync_id,
+                p_allow_amendment: allowAmendment,
+                p_operation_id: operationId,
+                p_expected_updated_at: expectedUpdatedAt,
+                p_amendment_reason: amendmentReason,
+                p_expected_version: expectedVersion
+              });
+
+              if (!rpcErr && rpcRes && rpcRes.success) {
+                pushed = true;
+                const srvRec = rpcRes.record;
+                if (srvRec && srvRec.id) {
+                  if (rpcRes.status === 'ALREADY_FINALIZED') {
+                    // Full field reconciliation from authoritative cloud record (Fixes Issue 3!)
+                    this.localDb.run(`
+                      UPDATE factory_payments SET
+                        cloud_id = ?, sync_id = ?,
+                        total_weight_kg = ?, total_amount = ?, amount_received = ?, amount = ?,
+                        payment_mode = ?, payment_date = ?, reference_no = ?, notes = ?,
+                        sync_status = 1, updated_at = CURRENT_TIMESTAMP,
+                        last_cloud_updated_at = ?, cloud_version = ?, is_amended = 0
+                      WHERE id = ? OR sync_id = ?
+                    `, [
+                      srvRec.id, srvRec.sync_id || pushData.sync_id,
+                      srvRec.total_weight_kg || 0, srvRec.total_amount || 0, srvRec.amount_received || 0, srvRec.amount || srvRec.amount_received || 0,
+                      srvRec.payment_mode || 'Bank Transfer', srvRec.payment_date || '', srvRec.reference_no || '', srvRec.notes || '',
+                      srvRec.updated_at, srvRec.version || 1, localId, pushData.sync_id
+                    ]);
+                  } else {
+                    this.localDb.run(`
+                      UPDATE factory_payments SET
+                        cloud_id = ?, sync_status = 1,
+                        last_cloud_updated_at = ?, cloud_version = ?, is_amended = 0
+                      WHERE id = ?
+                    `, [srvRec.id, srvRec.updated_at, srvRec.version || 1, localId]);
+                  }
+                  this.localDb.markRecordsSynced('factory_payments', [localId]);
+                  this._deleteFailure('factory_payments', localId);
+                  pushedCount++;
+                }
+              } else if (rpcRes && rpcRes.status === 'CONCURRENCY_CONFLICT') {
+                lastRpcError = `Conflict: Factory payment modified on another device. Please refresh data.`;
+                console.warn('[Sync] Factory payment concurrency conflict:', rpcRes.message);
+              } else {
+                lastRpcError = rpcErr?.message || rpcRes?.message || 'record_factory_settlement rejected';
+              }
+            } catch (err) {
+              lastRpcError = err.message;
+            }
+
+            // Strictly route through RPC: Do NOT fall back to direct table upserts
+            if (!pushed) {
+              this._recordFailure('factory_payments', localId, lastRpcError || 'Factory settlement RPC unavailable or rejected write');
+            }
+          }
+          continue;
+        }
+
+        const onConflictTarget = 'id';
+
         const { data: upsertedData, error } = await this.client
           .from(tableName)
-          .upsert(batchPayload, { onConflict: 'id' })
+          .upsert(batchPayload, { onConflict: onConflictTarget })
           .select('id, sync_id');
 
         let batchError = error;
@@ -930,7 +1308,7 @@ class SyncEngine extends EventEmitter {
 
             const retryBatchRes = await this.client
               .from(tableName)
-              .upsert(batchPayload, { onConflict: 'id' })
+              .upsert(batchPayload, { onConflict: onConflictTarget })
               .select('id, sync_id');
 
             if (!retryBatchRes.error) {
@@ -964,13 +1342,14 @@ class SyncEngine extends EventEmitter {
               const cleanItem = this._sanitizeForCloudPush(tableName, item);
               const indRes = await this.client
                 .from(tableName)
-                .upsert(cleanItem, { onConflict: 'id' })
+                .upsert(cleanItem, { onConflict: onConflictTarget })
                 .select('id');
 
               if (!indRes.error) {
                 const resId = indRes.data?.[0]?.id || item.id;
                 this.localDb.markRecordsSynced(tableName, [lid]);
                 this.localDb.run(`UPDATE ${tableName} SET cloud_id = ? WHERE id = ?`, [resId, lid]);
+                this._deleteFailure(tableName, lid);
                 pushedCount++;
               } else if (
                 indRes.error.message &&
@@ -987,24 +1366,29 @@ class SyncEngine extends EventEmitter {
                   delete fallbackItem.meta;
                   delete fallbackItem.upi_id;
                 }
-                const fbRes = await this.client.from(tableName).upsert(fallbackItem, { onConflict: 'id' }).select('id');
+                const fbRes = await this.client.from(tableName).upsert(fallbackItem, { onConflict: onConflictTarget }).select('id');
                 if (!fbRes.error) {
                   const resId = fbRes.data?.[0]?.id || fallbackItem.id;
                   this.localDb.markRecordsSynced(tableName, [lid]);
                   this.localDb.run(`UPDATE ${tableName} SET cloud_id = ? WHERE id = ?`, [resId, lid]);
+                  this._deleteFailure(tableName, lid);
                   pushedCount++;
                 } else {
-                  console.warn(`[SyncEngine] Fallback push also failed for ${tableName} id ${lid}:`, fbRes.error.message);
+                  this._recordFailure(tableName, lid, fbRes.error.message);
                 }
               } else if (
                 indRes.error.message &&
                 indRes.error.message.toLowerCase().includes('duplicate key')
               ) {
                 this.localDb.markRecordsSynced(tableName, [lid]);
+                this._deleteFailure(tableName, lid);
                 pushedCount++;
+              } else {
+                this._recordFailure(tableName, lid, indRes.error.message);
               }
             } catch (indErr) {
               console.error(`[SyncEngine] Individual retry failed for ${tableName} id ${lid}:`, indErr);
+              this._recordFailure(tableName, lid, indErr.message);
             }
           }
         } else {
@@ -1016,10 +1400,14 @@ class SyncEngine extends EventEmitter {
                   `UPDATE ${tableName} SET sync_status = 1, cloud_id = ? WHERE id = ? OR sync_id = ?`,
                   [item.id, item.id, item.sync_id || item.id]
                 );
+                this._deleteFailure(tableName, item.id);
               }
             }
           }
           this.localDb.markRecordsSynced(tableName, processedIds);
+          for (const pid of processedIds) {
+            this._deleteFailure(tableName, pid);
+          }
           pushedCount += chunk.length;
         }
       }
@@ -1084,6 +1472,19 @@ class SyncEngine extends EventEmitter {
         return { status: 'offline', message: 'Client not authenticated or offline' };
       }
 
+      // When force sync is triggered (e.g. manual sync button or login), rehabilitate Dead-Letter Queue records
+      if (force) {
+        for (const tbl of [...PARENT_TABLES, ...CHILD_TABLES]) {
+          try {
+            this.localDb.run(`UPDATE ${tbl} SET sync_status = 0 WHERE sync_status = -1`);
+          } catch (_) {}
+        }
+        if (this._failureTracker) {
+          this._failureTracker.clear();
+          this._persistFailureTracker();
+        }
+      }
+
       // 1. Process pending cloud deletions first
       await this._processPendingDeletions();
 
@@ -1135,7 +1536,56 @@ class SyncEngine extends EventEmitter {
     }
   }
 
+  async syncUserProfile() {
+    if (!this.client) return;
+    try {
+      const appUserId = this.localDb.getSetting('current_app_user_id', '');
+      if (!appUserId) return;
+
+      const name = this.localDb.getSetting('agent_name', '');
+      const phone = this.localDb.getSetting('agent_phone', '');
+      const addr = this.localDb.getSetting('agent_address', '');
+
+      const payload = {
+        updated_at: new Date().toISOString(),
+      };
+      if (name) payload.full_name = name;
+      if (phone) payload.mobile_number = String(phone).replace(/\D/g, '').slice(0, 10);
+      if (addr) payload.address = addr;
+
+      if (Object.keys(payload).length > 1) {
+        const { error } = await this.client
+          .from('app_users')
+          .update(payload)
+          .eq('id', appUserId);
+
+        if (error) {
+          console.warn('[SyncEngine] Cloud update for app_users warning:', error.message);
+        } else {
+          console.log('[SyncEngine] Cloud profile for app_users updated successfully');
+        }
+      }
+    } catch (err) {
+      console.warn('[SyncEngine] syncUserProfile error:', err?.message);
+    }
+  }
+
   smartSync(tableName = null) {
+    if (tableName) {
+      if (tableName === 'app_users') {
+        this.syncUserProfile().catch((err) => console.warn('[SyncEngine] syncUserProfile note:', err?.message));
+        return;
+      }
+      const allSupported = [...PARENT_TABLES, ...CHILD_TABLES];
+      if (!allSupported.includes(tableName)) {
+        console.warn(`[SyncEngine] smartSync ignoring unsupported table: ${tableName}`);
+        return;
+      }
+      this._pendingSyncTables.add(tableName);
+    } else {
+      this._syncAllPending = true;
+    }
+
     if (this._debounceTimer) {
       clearTimeout(this._debounceTimer);
     }
@@ -1148,34 +1598,44 @@ class SyncEngine extends EventEmitter {
         const isAuth = await this.ensureAuthenticated();
         if (!isAuth) return;
 
-        if (tableName) {
-          // Targeted rapid sync for the modified table
-          const cache = this._warmTranslationCache();
+        if (this._syncAllPending) {
+          this._syncAllPending = false;
+          this._pendingSyncTables.clear();
+          await this.runFullSync(false);
+          return;
+        }
+
+        const tablesToSync = Array.from(this._pendingSyncTables);
+        this._pendingSyncTables.clear();
+
+        if (tablesToSync.length === 0) return;
+
+        const cache = this._warmTranslationCache();
+        for (const tbl of tablesToSync) {
           // Push dirty records first so local modifications land in cloud immediately!
-          const pushed = await this._pushDirtyRecords(tableName, appUserId, cache);
+          const pushed = await this._pushDirtyRecords(tbl, appUserId, cache);
           // Then pull delta
-          const pulled = await this._syncTableDelta(tableName, appUserId, cache, false);
+          const pulled = await this._syncTableDelta(tbl, appUserId, cache, false);
 
           if (pulled > 0 || pushed > 0) {
             this.emit('data-changed', {
-              table: tableName,
+              table: tbl,
               totalPulled: pulled,
               totalPushed: pushed,
             });
           }
-        } else {
-          await this.runFullSync(false);
         }
       } catch (err) {
         console.error('[SyncEngine] smartSync error:', err);
       }
-    }, 100);
+    }, 150);
   }
 
-  startBackgroundSync(intervalMs = 60000) {
+  startBackgroundSync(intervalMs = 300000) {
     if (this._heartbeatTimer) clearInterval(this._heartbeatTimer);
     this._heartbeatTimer = setInterval(() => {
       try {
+        if (this._isPaused) return;
         if (!this.localDb || !this.localDb.db) return;
         const uid = this.localDb.getSetting('current_app_user_id', '');
         if (uid && this.client && !this.isSyncing) {
@@ -1185,6 +1645,21 @@ class SyncEngine extends EventEmitter {
         }
       } catch (_) {}
     }, intervalMs);
+  }
+
+  pauseBackgroundSync() {
+    this._isPaused = true;
+    console.log('[SyncEngine] Background sync paused (window minimized).');
+  }
+
+  resumeBackgroundSync() {
+    if (this._isPaused) {
+      this._isPaused = false;
+      console.log('[SyncEngine] Background sync resumed (window restored). Catch-up sync triggering...');
+      this.runFullSync(false).catch((err) =>
+        console.error('[SyncEngine] Catch-up sync error:', err)
+      );
+    }
   }
 
   stopBackgroundSync() {

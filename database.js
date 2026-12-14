@@ -103,19 +103,6 @@ class LocalDatabase {
         updated_at TEXT DEFAULT CURRENT_TIMESTAMP
       );
 
-      CREATE TABLE IF NOT EXISTS sessions (
-        id TEXT PRIMARY KEY,
-        app_user_id TEXT,
-        name TEXT,
-        start_date TEXT,
-        end_date TEXT,
-        is_active INTEGER DEFAULT 1,
-        sync_id TEXT UNIQUE,
-        cloud_id TEXT,
-        sync_status INTEGER DEFAULT 1,
-        created_at TEXT DEFAULT CURRENT_TIMESTAMP
-      );
-
       CREATE TABLE IF NOT EXISTS owners (
         id TEXT PRIMARY KEY,
         app_user_id TEXT,
@@ -146,7 +133,6 @@ class LocalDatabase {
         id TEXT PRIMARY KEY,
         app_user_id TEXT,
         owner_id TEXT NOT NULL,
-        session_id TEXT,
         date TEXT NOT NULL,
         gross_weight_kg REAL NOT NULL,
         bag_weight_kg REAL DEFAULT 0.0,
@@ -186,7 +172,6 @@ class LocalDatabase {
         id TEXT PRIMARY KEY,
         app_user_id TEXT,
         factory_id TEXT,
-        session_id TEXT,
         date TEXT NOT NULL,
         challan_no TEXT,
         gross_weight_kg REAL NOT NULL,
@@ -207,7 +192,6 @@ class LocalDatabase {
       CREATE TABLE IF NOT EXISTS factory_payments (
         id TEXT PRIMARY KEY,
         app_user_id TEXT,
-        session_id TEXT,
         factory_id TEXT NOT NULL,
         month INTEGER NOT NULL,
         year INTEGER NOT NULL,
@@ -219,14 +203,14 @@ class LocalDatabase {
         cloud_id TEXT,
         sync_status INTEGER DEFAULT 1,
         created_at TEXT DEFAULT CURRENT_TIMESTAMP,
-        updated_at TEXT DEFAULT CURRENT_TIMESTAMP
+        updated_at TEXT DEFAULT CURRENT_TIMESTAMP,
+        UNIQUE (factory_id, month, year)
       );
 
       CREATE TABLE IF NOT EXISTS advances (
         id TEXT PRIMARY KEY,
         app_user_id TEXT,
         owner_id TEXT NOT NULL,
-        session_id TEXT,
         date TEXT NOT NULL,
         amount REAL NOT NULL DEFAULT 0.0,
         payment_mode TEXT DEFAULT 'Cash',
@@ -242,7 +226,6 @@ class LocalDatabase {
       CREATE TABLE IF NOT EXISTS expenses (
         id TEXT PRIMARY KEY,
         app_user_id TEXT,
-        session_id TEXT,
         date TEXT NOT NULL,
         category TEXT NOT NULL,
         amount REAL NOT NULL DEFAULT 0.0,
@@ -257,7 +240,6 @@ class LocalDatabase {
       CREATE TABLE IF NOT EXISTS monthly_payments (
         id TEXT PRIMARY KEY,
         app_user_id TEXT,
-        session_id TEXT,
         owner_id TEXT NOT NULL,
         month INTEGER NOT NULL,
         year INTEGER NOT NULL,
@@ -283,6 +265,7 @@ class LocalDatabase {
         sync_status INTEGER DEFAULT 1,
         created_at TEXT DEFAULT CURRENT_TIMESTAMP,
         updated_at TEXT DEFAULT CURRENT_TIMESTAMP,
+        UNIQUE (owner_id, month, year),
         FOREIGN KEY (owner_id) REFERENCES owners(id) ON DELETE CASCADE
       );
 
@@ -390,19 +373,6 @@ class LocalDatabase {
       } catch (_) {}
     };
 
-    safeAddColumn('sessions', 'start_date', 'TEXT');
-    safeAddColumn('sessions', 'end_date', 'TEXT');
-    safeAddColumn('sessions', 'app_user_id', 'TEXT');
-    safeAddColumn('sessions', 'name', 'TEXT');
-    safeAddColumn('sessions', 'is_active', 'INTEGER DEFAULT 1');
-    safeAddColumn('sessions', 'cloud_id', 'TEXT');
-    safeAddColumn('sessions', 'sync_id', 'TEXT');
-    safeAddColumn('sessions', 'sync_status', 'INTEGER DEFAULT 1');
-    safeAddColumn('sessions', 'updated_at', 'TEXT DEFAULT CURRENT_TIMESTAMP');
-    try {
-      this.db.exec("UPDATE sessions SET is_active = 1 WHERE status = 'active' OR is_active IS NULL;");
-    } catch (_) {}
-
     safeAddColumn('owners', 'app_user_id', 'TEXT');
     safeAddColumn('owners', 'code', 'TEXT');
     safeAddColumn('owners', 'address', 'TEXT');
@@ -460,13 +430,27 @@ class LocalDatabase {
     safeAddColumn('factory_payments', 'sync_id', 'TEXT');
     safeAddColumn('factory_payments', 'sync_status', 'INTEGER DEFAULT 1');
     safeAddColumn('factory_payments', 'updated_at', 'TEXT DEFAULT CURRENT_TIMESTAMP');
+    safeAddColumn('factory_payments', 'total_weight_kg', 'REAL DEFAULT 0.0');
+    safeAddColumn('factory_payments', 'total_amount', 'REAL DEFAULT 0.0');
+    safeAddColumn('factory_payments', 'amount_received', 'REAL DEFAULT 0.0');
+    safeAddColumn('factory_payments', 'reference_no', 'TEXT');
+    safeAddColumn('factory_payments', 'is_received', 'INTEGER DEFAULT 1');
+    safeAddColumn('factory_payments', 'last_cloud_updated_at', 'TEXT');
+    safeAddColumn('factory_payments', 'cloud_version', 'INTEGER DEFAULT 1');
+    safeAddColumn('factory_payments', 'is_amended', 'INTEGER DEFAULT 0');
+    safeAddColumn('factory_payments', 'amendment_reason', 'TEXT');
+    safeAddColumn('factory_payments', 'operation_id', 'TEXT');
 
     safeAddColumn('monthly_payments', 'app_user_id', 'TEXT');
-    safeAddColumn('monthly_payments', 'session_id', 'TEXT');
     safeAddColumn('monthly_payments', 'cloud_id', 'TEXT');
     safeAddColumn('monthly_payments', 'sync_id', 'TEXT');
     safeAddColumn('monthly_payments', 'sync_status', 'INTEGER DEFAULT 1');
     safeAddColumn('monthly_payments', 'updated_at', 'TEXT DEFAULT CURRENT_TIMESTAMP');
+    safeAddColumn('monthly_payments', 'last_cloud_updated_at', 'TEXT');
+    safeAddColumn('monthly_payments', 'cloud_version', 'INTEGER DEFAULT 1');
+    safeAddColumn('monthly_payments', 'is_amended', 'INTEGER DEFAULT 0');
+    safeAddColumn('monthly_payments', 'amendment_reason', 'TEXT');
+    safeAddColumn('monthly_payments', 'operation_id', 'TEXT');
     safeAddColumn('monthly_payments', 'total_gross_kg', 'REAL DEFAULT 0.0');
     safeAddColumn('monthly_payments', 'total_net_kg', 'REAL DEFAULT 0.0');
     safeAddColumn('monthly_payments', 'gross_weight', 'REAL DEFAULT 0.0');
@@ -511,12 +495,125 @@ class LocalDatabase {
     safeCreateIndex('CREATE INDEX IF NOT EXISTS idx_col_date ON daily_collections(date);');
     safeCreateIndex('CREATE INDEX IF NOT EXISTS idx_col_owner ON daily_collections(owner_id);');
     safeCreateIndex('CREATE INDEX IF NOT EXISTS idx_col_owner_date ON daily_collections(owner_id, date DESC);');
-    safeCreateIndex('CREATE INDEX IF NOT EXISTS idx_col_session_date ON daily_collections(session_id, date DESC);');
     safeCreateIndex('CREATE INDEX IF NOT EXISTS idx_col_updated_at ON daily_collections(updated_at DESC);');
     safeCreateIndex('CREATE INDEX IF NOT EXISTS idx_adv_owner ON advances(owner_id);');
     safeCreateIndex('CREATE INDEX IF NOT EXISTS idx_adv_owner_date ON advances(owner_id, date DESC);');
     safeCreateIndex('CREATE INDEX IF NOT EXISTS idx_exp_date ON expenses(date);');
     safeCreateIndex('CREATE INDEX IF NOT EXISTS idx_fact_col_date ON factory_collections(factory_id, date DESC);');
+    // 1. Ensure the archival audit table exists
+    try {
+      this.db.exec(`
+        CREATE TABLE IF NOT EXISTS archived_duplicate_settlements (
+          id TEXT PRIMARY KEY,
+          original_table TEXT NOT NULL,
+          archived_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+          record_data TEXT NOT NULL
+        );
+      `);
+    } catch (_) {}
+
+    // 2. Deliberate, reviewable one-time migration to safely archive duplicate settlement records
+    // with 100% column fidelity (instead of dropping columns or running silent deletion on every startup).
+    try {
+      const migrationFlag = this.getSetting('migration_settlement_duplicates_archived_v2', '0');
+      if (migrationFlag !== '1') {
+        // Full archival of duplicate monthly_payments using unified retention criteria:
+        // Prioritizes: is_paid DESC, amount DESC, updated_at DESC
+        const dupMonthly = this.db.prepare(`
+          SELECT * FROM monthly_payments
+          WHERE id IN (
+            SELECT id FROM (
+              SELECT id, ROW_NUMBER() OVER (
+                PARTITION BY owner_id, year, month
+                ORDER BY 
+                  COALESCE(is_paid, 0) DESC,
+                  COALESCE(net_paid, final_paid_amount, total_amount, 0) DESC,
+                  updated_at DESC,
+                  id ASC
+              ) AS rn
+              FROM monthly_payments
+            ) sub WHERE rn > 1
+          );
+        `).all();
+
+        if (dupMonthly && dupMonthly.length > 0) {
+          const insertStmt = this.db.prepare(`
+            INSERT OR IGNORE INTO archived_duplicate_settlements (id, original_table, record_data)
+            VALUES (?, 'monthly_payments', ?);
+          `);
+          for (const row of dupMonthly) {
+            insertStmt.run(row.id, JSON.stringify(row));
+          }
+          this.db.exec(`
+            DELETE FROM monthly_payments 
+            WHERE id IN (
+              SELECT id FROM (
+                SELECT id, ROW_NUMBER() OVER (
+                  PARTITION BY owner_id, year, month
+                  ORDER BY 
+                    COALESCE(is_paid, 0) DESC,
+                    COALESCE(net_paid, final_paid_amount, total_amount, 0) DESC,
+                    updated_at DESC,
+                    id ASC
+                ) AS rn
+                FROM monthly_payments
+              ) sub WHERE rn > 1
+            );
+          `);
+          console.log(`[DB Migration] Preserved and archived ${dupMonthly.length} duplicate monthly payment records with unified retention criteria.`);
+        }
+
+        // Full archival of duplicate factory_payments using unified retention criteria:
+        // Prioritizes: amount_received/total_amount DESC, updated_at DESC
+        const dupFactory = this.db.prepare(`
+          SELECT * FROM factory_payments
+          WHERE id IN (
+            SELECT id FROM (
+              SELECT id, ROW_NUMBER() OVER (
+                PARTITION BY factory_id, year, month
+                ORDER BY 
+                  COALESCE(amount_received, total_amount, amount, 0) DESC,
+                  updated_at DESC,
+                  id ASC
+              ) AS rn
+              FROM factory_payments
+            ) sub WHERE rn > 1
+          );
+        `).all();
+
+        if (dupFactory && dupFactory.length > 0) {
+          const insertStmt = this.db.prepare(`
+            INSERT OR IGNORE INTO archived_duplicate_settlements (id, original_table, record_data)
+            VALUES (?, 'factory_payments', ?);
+          `);
+          for (const row of dupFactory) {
+            insertStmt.run(row.id, JSON.stringify(row));
+          }
+          this.db.exec(`
+            DELETE FROM factory_payments 
+            WHERE id IN (
+              SELECT id FROM (
+                SELECT id, ROW_NUMBER() OVER (
+                  PARTITION BY factory_id, year, month
+                  ORDER BY 
+                    COALESCE(amount_received, total_amount, amount, 0) DESC,
+                    updated_at DESC,
+                    id ASC
+                ) AS rn
+                FROM factory_payments
+              ) sub WHERE rn > 1
+            );
+          `);
+          console.log(`[DB Migration] Preserved and archived ${dupFactory.length} duplicate factory payment records with unified retention criteria.`);
+        }
+
+        this.setSetting('migration_settlement_duplicates_archived_v2', '1');
+      }
+    } catch (e) {
+      console.warn('[DB Migration] Settlement duplicate archive notice:', e.message);
+    }
+    safeCreateIndex('CREATE UNIQUE INDEX IF NOT EXISTS idx_unique_monthly_pay ON monthly_payments(owner_id, year, month);');
+    safeCreateIndex('CREATE UNIQUE INDEX IF NOT EXISTS idx_unique_factory_pay ON factory_payments(factory_id, year, month);');
     safeCreateIndex('CREATE INDEX IF NOT EXISTS idx_month_owner ON monthly_payments(owner_id, year, month);');
     safeCreateIndex('CREATE INDEX IF NOT EXISTS idx_col_sync ON daily_collections(sync_status);');
     safeCreateIndex('CREATE INDEX IF NOT EXISTS idx_owners_sync ON owners(sync_status);');
@@ -669,6 +766,12 @@ class LocalDatabase {
     if (!existing && syncId) {
       existing = this.getOne(`SELECT * FROM ${tableName} WHERE sync_id = ?`, [syncId]);
     }
+    if (!existing && tableName === 'monthly_payments' && rowData.owner_id && rowData.month && rowData.year) {
+      existing = this.getOne(`SELECT * FROM monthly_payments WHERE owner_id = ? AND month = ? AND year = ?`, [rowData.owner_id, rowData.month, rowData.year]);
+    }
+    if (!existing && tableName === 'factory_payments' && rowData.factory_id && rowData.month && rowData.year) {
+      existing = this.getOne(`SELECT * FROM factory_payments WHERE factory_id = ? AND month = ? AND year = ?`, [rowData.factory_id, rowData.month, rowData.year]);
+    }
 
     const localCols = this.getTableColumns(tableName);
     if (!localCols || localCols.length === 0) return false;
@@ -703,6 +806,12 @@ class LocalDatabase {
         payload.cloud_id = cloudId;
       } else if (col === 'sync_status') {
         payload.sync_status = 1; // Clean
+      } else if (col === 'last_cloud_updated_at') {
+        payload.last_cloud_updated_at = rowData.updated_at || rowData.created_at || null;
+      } else if (col === 'cloud_version') {
+        payload.cloud_version = rowData.version || 1;
+      } else if (col === 'is_amended') {
+        payload.is_amended = 0;
       } else if (col in rowData) {
         let val = rowData[col];
         if (typeof val === 'boolean') val = val ? 1 : 0;
@@ -710,16 +819,6 @@ class LocalDatabase {
           try { val = JSON.stringify(val); } catch(_) {}
         }
         payload[col] = val;
-      }
-    }
-
-    // Fallback for legacy local schemas with NOT NULL constraints
-    if (tableName === 'sessions') {
-      if (localCols.includes('date') && !payload.date) {
-        payload.date = rowData.start_date || (rowData.created_at ? String(rowData.created_at).split('T')[0] : null) || new Date().toISOString().split('T')[0];
-      }
-      if (localCols.includes('start_date') && !payload.start_date) {
-        payload.start_date = payload.date || new Date().toISOString().split('T')[0];
       }
     }
 
@@ -952,19 +1051,6 @@ class LocalDatabase {
       }
     };
 
-    // Heal Sessions
-    const tablesWithSession = ['daily_collections', 'advances', 'expenses', 'factory_collections', 'factory_payments', 'monthly_payments'];
-    for (const t of tablesWithSession) {
-      if (!hasColumn(t, 'session_id')) continue;
-      try {
-        this.db.exec(`
-          UPDATE ${t} 
-          SET session_id = (SELECT id FROM sessions WHERE cloud_id = ${t}.session_id OR id = ${t}.session_id LIMIT 1) 
-          WHERE session_id IN (SELECT cloud_id FROM sessions WHERE cloud_id IS NOT NULL AND cloud_id != '')
-        `);
-      } catch (_) {}
-    }
-
     // Heal Owners
     const tablesWithOwner = ['daily_collections', 'advances', 'monthly_payments'];
     for (const t of tablesWithOwner) {
@@ -1099,8 +1185,7 @@ class LocalDatabase {
         'factory_payments',
         'monthly_payments',
         'owners',
-        'factories',
-        'sessions'
+        'factories'
       ];
       for (const t of tables) {
         try {

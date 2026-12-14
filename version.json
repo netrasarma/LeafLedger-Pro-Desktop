@@ -1,10 +1,10 @@
 {
-  "version": "1.1.0",
+  "version": "1.1.1",
   "mobile_version": "2.0.8",
   "name": "leaf-ledger-pro",
   "required": false,
-  "release_date": "2026-10-22",
-  "changelog": "v1.1.0: Modern collapsible dynamic sidebar with tooltips, unified titlebar branding, UPI ID sync schema fix, and UI enhancements.",
+  "release_date": "2026-12-14",
+  "changelog": "v1.1.1: Hardened cross-device settlement reconciliation with optimistic concurrency control, explicit finalized-settlement amendment workflow, IST date-driven procurement season parity, Business Profile layout polish, and security/IPC hardening.",
   "download_urls": {
     "windows": "https://leafledger-update-gateway.officialnetrasarma.workers.dev/api/v1/desktop/download/latest",
     "android": "https://leafledger-update-gateway.officialnetrasarma.workers.dev/api/v1/mobile/download/latest.apk"

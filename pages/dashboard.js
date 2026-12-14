@@ -25,11 +25,11 @@ const dashboardModule = {
       const today = new Date().toISOString().split('T')[0];
       const curMonth = today.slice(0, 7); // 'YYYY-MM'
 
-      // 1. Session Info
-      const activeSession = await app.getActiveSession();
+      // 1. Season Info
       const sessionLabel = document.getElementById('dashSessionLabel');
       if (sessionLabel) {
-        sessionLabel.innerText = `📍 Session: ${activeSession?.name || 'Main Season'}`;
+        const curYear = window.app?.getBusinessYear ? window.app.getBusinessYear() : new Date().getFullYear();
+        sessionLabel.innerText = `Season: ${curYear}`;
       }
 
       // 2. Garden Owners Count
@@ -87,7 +87,7 @@ const dashboardModule = {
       const netProfit = factoryReceipt > 0 ? (factoryReceipt - monthPayout) : (monthNet * 2.5); // Fallback estimate
 
       const profitVal = document.getElementById('dashStatProfitVal');
-      if (profitVal) profitVal.innerText = `₹${Math.max(0, netProfit).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+      if (profitVal) profitVal.innerText = `₹ ${Math.max(0, netProfit).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
       // 6. Pending Advances
       const advTotalRes = await window.electronAPI.db.getOne(
@@ -101,7 +101,7 @@ const dashboardModule = {
       const pendingAdv = Math.max(0, totalAdv - totalRec);
 
       const advVal = document.getElementById('dashStatAdvancesVal');
-      if (advVal) advVal.innerText = `₹${pendingAdv.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+      if (advVal) advVal.innerText = `₹ ${pendingAdv.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
       // 7. Today's Collections List
       const listContainer = document.getElementById('dashTodayCollectionsList');
@@ -155,14 +155,14 @@ const dashboardModule = {
             </div>
             <div>
               <div style="font-size: 14px; font-weight: 700; color: var(--text-primary);">${name}</div>
-              <div style="font-size: 11px; color: var(--accent-emerald); font-weight: 600;">👤 ${collector}</div>
+              <div style="font-size: 11px; color: var(--accent-emerald); font-weight: 600;"><i class="fas fa-user-circle" style="margin-right: 4px;"></i>${collector}</div>
             </div>
           </div>
 
           <div style="text-align: right;">
-            <div style="font-size: 14px; font-weight: 800; color: var(--accent-amber);">Rs.${amount.toLocaleString('en-IN')}</div>
+            <div style="font-size: 14px; font-weight: 800; color: var(--accent-amber);">₹ ${amount.toLocaleString('en-IN')}</div>
             <div style="font-size: 12px; font-weight: 600; color: var(--accent-emerald-light); font-family: var(--font-mono);">
-              ⚖️ ${gross} &nbsp;👜 ${ded}% &nbsp;🌿 ${net} kg
+              <i class="fas fa-weight-hanging" style="font-size: 10px; margin-right: 2px;"></i>${gross} &nbsp;<i class="fas fa-percent" style="font-size: 10px; margin-right: 2px;"></i>${ded}% &nbsp;<i class="fas fa-leaf" style="font-size: 10px; margin-right: 2px;"></i>${net} kg
             </div>
           </div>
         </div>
@@ -188,7 +188,7 @@ const dashboardModule = {
       if (!isActivated) {
         banner.style.display = 'block';
         banner.style.background = '#e11d48';
-        banner.innerHTML = `⚠️ <strong>Evaluation Mode:</strong> Leaf Ledger Pro is running in evaluation mode. Enter an active license key in Settings &rarr; Activation.`;
+        banner.innerHTML = `<i class="fas fa-exclamation-triangle" style="margin-right: 6px;"></i><strong>Evaluation Mode:</strong> Leaf Ledger Pro is running in evaluation mode. Enter an active license key in Settings &rarr; Activation.`;
         return;
       }
       if (rawExp) {
@@ -200,12 +200,12 @@ const dashboardModule = {
             if (days < 0) {
               banner.style.display = 'block';
               banner.style.background = '#dc2626';
-              banner.innerHTML = `🚨 <strong>License Expired:</strong> Your software license expired on ${exp.toLocaleDateString('en-IN')}. Please renew to continue uninterrupted service.`;
+              banner.innerHTML = `<i class="fas fa-exclamation-circle" style="margin-right: 6px;"></i><strong>License Expired:</strong> Your software license expired on ${exp.toLocaleDateString('en-IN')}. Please renew to continue uninterrupted service.`;
               return;
             } else if (days <= 15) {
               banner.style.display = 'block';
               banner.style.background = '#d97706';
-              banner.innerHTML = `⚠️ <strong>License Expiring Soon:</strong> Your software license expires on ${exp.toLocaleDateString('en-IN')} (${days} days remaining).`;
+              banner.innerHTML = `<i class="fas fa-clock" style="margin-right: 6px;"></i><strong>License Expiring Soon:</strong> Your software license expires on ${exp.toLocaleDateString('en-IN')} (${days} days remaining).`;
               return;
             }
           }

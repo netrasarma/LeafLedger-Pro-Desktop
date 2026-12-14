@@ -11,7 +11,7 @@ window.settlementsModule = {
 
   async load() {
     const month = parseInt(document.getElementById('settleMonthSelect')?.value || (new Date().getMonth() + 1));
-    const year = parseInt(document.getElementById('settleYearSelect')?.value || new Date().getFullYear());
+    const year = parseInt(document.getElementById('settleYearSelect')?.value || (window.app?.getBusinessYear ? window.app.getBusinessYear() : new Date().getFullYear()));
     const monthStr = String(month).padStart(2, '0');
     const startPattern = `${year}-${monthStr}-%`;
 
@@ -65,10 +65,10 @@ window.settlementsModule = {
         <tr data-owner="${r.owner_id}">
           <td class="font-bold">${r.name} ${r.code ? `<span class="badge badge-emerald">#${r.code}</span>` : ''}</td>
           <td class="mono font-bold">${netKg.toFixed(2)}</td>
-          <td class="mono">₹${uniformRate.toFixed(2)}</td>
-          <td class="mono font-bold">₹${grossAmount.toFixed(2)}</td>
-          <td class="mono" style="color: var(--accent-red);">-₹${adv.toFixed(2)}</td>
-          <td class="mono font-bold" style="color: var(--accent-emerald); font-size: 14px;">₹${netPayable.toFixed(2)}</td>
+          <td class="mono">₹ ${uniformRate.toFixed(2)}</td>
+          <td class="mono font-bold">₹ ${grossAmount.toFixed(2)}</td>
+          <td class="mono" style="color: var(--accent-red);">-₹ ${adv.toFixed(2)}</td>
+          <td class="mono font-bold" style="color: var(--accent-emerald); font-size: 14px;">₹ ${netPayable.toFixed(2)}</td>
           <td><span class="badge badge-amber">Unsettled</span></td>
           <td style="text-align: right;"><button class="btn btn-secondary btn-sm" onclick="app.showPlanterPassbook('${r.owner_id}')">Passbook</button></td>
         </tr>

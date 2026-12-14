@@ -14,7 +14,7 @@ const expensesModule = {
     const yearInput = document.getElementById('expFilterYear');
 
     if (dateInput) dateInput.value = new Date().toISOString().split('T')[0];
-    if (yearInput) yearInput.value = new Date().getFullYear();
+    if (yearInput) yearInput.value = window.app?.getBusinessYear ? window.app.getBusinessYear() : new Date().getFullYear();
 
     await this.loadOwners();
     this.selectCategory('Fuel');
@@ -100,11 +100,11 @@ const expensesModule = {
     if (this.selectedCategory === 'Chemical') {
       const ownerId = document.getElementById('expOwnerSelect')?.value;
       if (ownerId) {
-        saveBtn.innerHTML = '🌱 &nbsp;Save as Grower Advance';
+        saveBtn.innerHTML = '<i class="fas fa-leaf"></i> &nbsp;Save as Grower Advance';
         return;
       }
     }
-    saveBtn.innerHTML = '💾 &nbsp;Save Expense';
+    saveBtn.innerHTML = '<i class="fas fa-save"></i> &nbsp;Save Expense';
   },
 
   filterByCategory(cat, btn) {
@@ -122,7 +122,7 @@ const expensesModule = {
 
   async loadExpenses() {
     const mVal = document.getElementById('expFilterMonth')?.value || 'ALL';
-    const yVal = parseInt(document.getElementById('expFilterYear')?.value || new Date().getFullYear());
+    const yVal = parseInt(document.getElementById('expFilterYear')?.value || (window.app?.getBusinessYear ? window.app.getBusinessYear() : new Date().getFullYear()));
 
     let sql = "SELECT * FROM expenses WHERE strftime('%Y', date) = ?";
     const params = [String(yVal)];
@@ -166,9 +166,9 @@ const expensesModule = {
       const kpiTop = document.getElementById('expKpiTopCat');
       const kpiAvg = document.getElementById('expKpiAvg');
 
-      if (kpiTot) kpiTot.innerText = `Rs. ${Math.round(totalSpent).toLocaleString('en-IN')}`;
-      if (kpiTop) kpiTop.innerText = topCat !== 'N/A' ? `${topCat} (₹${Math.round(maxCatAmt)})` : 'N/A';
-      if (kpiAvg) kpiAvg.innerText = `Rs. ${avgDay.toLocaleString('en-IN')}`;
+      if (kpiTot) kpiTot.innerText = `₹ ${Math.round(totalSpent).toLocaleString('en-IN')}`;
+      if (kpiTop) kpiTop.innerText = topCat !== 'N/A' ? `${topCat} (₹ ${Math.round(maxCatAmt)})` : 'N/A';
+      if (kpiAvg) kpiAvg.innerText = `₹ ${avgDay.toLocaleString('en-IN')}`;
 
       this.renderTable();
     } catch (e) {
@@ -196,19 +196,25 @@ const expensesModule = {
     }
 
     const ICONS = {
-      Fuel: '⛽', Repair: '🔧', Rent: '🏠', Labor: '👷', Chemical: '🧪', Food: '🍱', Other: '📦'
+      Fuel: '<i class="fas fa-gas-pump" style="color:#0284c7; margin-right:4px;"></i>',
+      Repair: '<i class="fas fa-wrench" style="color:#ea580c; margin-right:4px;"></i>',
+      Rent: '<i class="fas fa-home" style="color:#16a34a; margin-right:4px;"></i>',
+      Labor: '<i class="fas fa-hard-hat" style="color:#d97706; margin-right:4px;"></i>',
+      Chemical: '<i class="fas fa-flask" style="color:#8b5cf6; margin-right:4px;"></i>',
+      Food: '<i class="fas fa-utensils" style="color:#ec4899; margin-right:4px;"></i>',
+      Other: '<i class="fas fa-boxes" style="color:#64748b; margin-right:4px;"></i>'
     };
 
     tbody.innerHTML = filtered.map(r => `
       <tr>
         <td class="mono">${r.date || '—'}</td>
         <td>
-          <span style="font-weight: 700; color: var(--text-primary);">${ICONS[r.category] || '📦'} ${r.category || 'Other'}</span>
+          <span style="font-weight: 700; color: var(--text-primary);">${ICONS[r.category] || '<i class="fas fa-boxes" style="color:#64748b; margin-right:4px;"></i>'} ${r.category || 'Other'}</span>
         </td>
         <td style="color: var(--text-secondary);">${r.notes || '—'}</td>
-        <td class="mono" style="font-weight: 800; color: #ef4444; text-align: right;">Rs. ${Math.round(r.amount).toLocaleString('en-IN')}</td>
+        <td class="mono" style="font-weight: 800; color: #ef4444; text-align: right;">₹ ${Math.round(r.amount).toLocaleString('en-IN')}</td>
         <td style="text-align: right;">
-          <button type="button" class="btn btn-danger btn-sm" style="font-size: 11px; padding: 2px 8px;" onclick="expensesModule.deleteExpense('${r.id}')">✕</button>
+          <button type="button" class="btn btn-danger btn-sm" style="font-size: 11px; padding: 2px 8px;" onclick="expensesModule.deleteExpense('${r.id}')"><i class="fas fa-times"></i></button>
         </td>
       </tr>
     `).join('');
@@ -230,7 +236,6 @@ const expensesModule = {
 
     try {
       const currentUid = (await window.electronAPI.auth.getCurrentUser())?.id || '';
-      const sid = app.getSessionIdForDate(date);
 
       // Check if Chemical is assigned to a Garden Owner -> Treat as Advance (Mirroring old software)
       if (this.selectedCategory === 'Chemical') {
@@ -242,12 +247,12 @@ const expensesModule = {
           const combinedNotes = notes ? `Chemical - ${notes}` : 'Chemical Purchase';
 
           await window.electronAPI.db.run(`
-            INSERT INTO advances (id, app_user_id, owner_id, session_id, amount, date, payment_mode, notes, sync_id, sync_status, updated_at)
-            VALUES (?, ?, ?, ?, ?, ?, 'Chemical', ?, ?, 0, CURRENT_TIMESTAMP)
-          `, [advId, currentUid, ownerId, sid, amount, date, combinedNotes, advId]);
+            INSERT INTO advances (id, app_user_id, owner_id, amount, date, payment_mode, notes, sync_id, sync_status, updated_at)
+            VALUES (?, ?, ?, ?, ?, 'Chemical', ?, ?, 0, CURRENT_TIMESTAMP)
+          `, [advId, currentUid, ownerId, amount, date, combinedNotes, advId]);
 
           app.closeModal('modalExpenseEntry');
-          app.showToast(`✅ Chemical (₹${amount.toLocaleString('en-IN')}) recorded as Advance for ${owner.name}!`, 'success');
+          app.showToast(`Chemical (₹ ${amount.toLocaleString('en-IN')}) recorded as Advance for ${owner.name}!`, 'success');
 
           await this.loadExpenses();
           if (window.electronAPI?.sync?.smartSync) {
@@ -264,12 +269,12 @@ const expensesModule = {
       const id = (window.crypto && window.crypto.randomUUID) ? window.crypto.randomUUID() : ('exp_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7));
 
       await window.electronAPI.db.run(`
-        INSERT INTO expenses (id, app_user_id, session_id, date, category, amount, notes, sync_id, sync_status, updated_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, CURRENT_TIMESTAMP)
-      `, [id, currentUid, sid, date, this.selectedCategory, amount, notes, id]);
+        INSERT INTO expenses (id, app_user_id, date, category, amount, notes, sync_id, sync_status, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, 0, CURRENT_TIMESTAMP)
+      `, [id, currentUid, date, this.selectedCategory, amount, notes, id]);
 
       app.closeModal('modalExpenseEntry');
-      app.showToast(`Expense of Rs. ${amount.toLocaleString('en-IN')} saved under ${this.selectedCategory}!`, 'success');
+      app.showToast(`Expense of ₹ ${amount.toLocaleString('en-IN')} saved under ${this.selectedCategory}!`, 'success');
       await this.loadExpenses();
       if (window.electronAPI?.sync?.smartSync) {
         window.electronAPI.sync.smartSync('expenses');
@@ -303,7 +308,7 @@ const expensesModule = {
 
   async viewReport() {
     const mVal = document.getElementById('expFilterMonth')?.value || 'ALL';
-    const yVal = document.getElementById('expFilterYear')?.value || new Date().getFullYear();
+    const yVal = document.getElementById('expFilterYear')?.value || (window.app?.getBusinessYear ? window.app.getBusinessYear() : new Date().getFullYear());
     const monthNames = [
       '', 'January', 'February', 'March', 'April', 'May', 'June',
       'July', 'August', 'September', 'October', 'November', 'December'
@@ -328,7 +333,13 @@ const expensesModule = {
     });
 
     const ICONS = {
-      Fuel: '⛽', Repair: '🔧', Rent: '🏠', Labor: '👷', Chemical: '🧪', Food: '🍱', Other: '📦'
+      Fuel: '<i class="fas fa-gas-pump" style="color:#0284c7; margin-right:4px;"></i>',
+      Repair: '<i class="fas fa-wrench" style="color:#ea580c; margin-right:4px;"></i>',
+      Rent: '<i class="fas fa-home" style="color:#16a34a; margin-right:4px;"></i>',
+      Labor: '<i class="fas fa-hard-hat" style="color:#d97706; margin-right:4px;"></i>',
+      Chemical: '<i class="fas fa-flask" style="color:#8b5cf6; margin-right:4px;"></i>',
+      Food: '<i class="fas fa-utensils" style="color:#ec4899; margin-right:4px;"></i>',
+      Other: '<i class="fas fa-boxes" style="color:#64748b; margin-right:4px;"></i>'
     };
 
     const catRowsHtml = Object.entries(catSums)
@@ -337,8 +348,8 @@ const expensesModule = {
         const pct = totalSpent > 0 ? ((amt / totalSpent) * 100).toFixed(1) : '0';
         return `
           <tr>
-            <td><strong>${ICONS[cat] || '📦'} ${cat}</strong> (${catCounts[cat] || 1} entries)</td>
-            <td style="text-align: right;" class="mono">₹${Math.round(amt).toLocaleString('en-IN')}</td>
+            <td><strong>${ICONS[cat] || '<i class="fas fa-boxes" style="color:#64748b; margin-right:4px;"></i>'} ${cat}</strong> (${catCounts[cat] || 1} entries)</td>
+            <td style="text-align: right;" class="mono">₹ ${Math.round(amt).toLocaleString('en-IN')}</td>
             <td style="text-align: right;" class="mono">${pct}%</td>
           </tr>
         `;
@@ -347,9 +358,9 @@ const expensesModule = {
     const itemRowsHtml = list.map(r => `
       <tr>
         <td class="mono">${r.date || '—'}</td>
-        <td><strong>${ICONS[r.category] || '📦'} ${r.category || 'Other'}</strong></td>
+        <td><strong>${ICONS[r.category] || '<i class="fas fa-boxes" style="color:#64748b; margin-right:4px;"></i>'} ${r.category || 'Other'}</strong></td>
         <td>${r.notes || '—'}</td>
-        <td style="text-align: right; font-weight: 700; color: #dc2626;" class="mono">₹${Math.round(r.amount || 0).toLocaleString('en-IN')}</td>
+        <td style="text-align: right; font-weight: 700; color: #dc2626;" class="mono">₹ ${Math.round(r.amount || 0).toLocaleString('en-IN')}</td>
       </tr>
     `).join('');
 
@@ -389,7 +400,7 @@ const expensesModule = {
         <div class="kpi-cards">
           <div class="kpi-card">
             <div class="kpi-title">Total Operational Spend</div>
-            <div class="kpi-value mono" style="color: #dc2626;">₹${Math.round(totalSpent).toLocaleString('en-IN')}</div>
+            <div class="kpi-value mono" style="color: #dc2626;">₹ ${Math.round(totalSpent).toLocaleString('en-IN')}</div>
           </div>
           <div class="kpi-card">
             <div class="kpi-title">Logged Transactions</div>
@@ -420,7 +431,7 @@ const expensesModule = {
           <tfoot>
             <tr style="background: #f8fafc; font-weight: 800;">
               <td colspan="3" style="text-align: right;">GRAND TOTAL:</td>
-              <td style="text-align: right; color: #dc2626;" class="mono">₹${Math.round(totalSpent).toLocaleString('en-IN')}</td>
+              <td style="text-align: right; color: #dc2626;" class="mono">₹ ${Math.round(totalSpent).toLocaleString('en-IN')}</td>
             </tr>
           </tfoot>
         </table>
@@ -433,8 +444,8 @@ const expensesModule = {
 
     if (app.showDocumentPreview) {
       app.showDocumentPreview({
-        title: `🧾 Expense Audit Report - ${periodLabel}`,
-        subtitle: `Operational Overheads • Total: ₹${Math.round(totalSpent).toLocaleString('en-IN')}`,
+        title: `Expense Audit Report - ${periodLabel}`,
+        subtitle: `Operational Overheads • Total: ₹ ${Math.round(totalSpent).toLocaleString('en-IN')}`,
         html,
         defaultFilename: `Expense_Report_${periodLabel.replace(/[^a-zA-Z0-9]/g, '_')}.pdf`
       });

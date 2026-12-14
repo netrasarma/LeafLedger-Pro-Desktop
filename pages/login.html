@@ -33,11 +33,11 @@
       <!-- Bottom Showcase Footer -->
       <div class="auth-showcase-footer" style="padding-top: 12px;">
         <div style="display: flex; align-items: center; gap: 8px;">
-          <span style="font-size: 13px;">📞</span>
+          <i class="fas fa-phone-alt" style="font-size: 12px; color: #a7f3d0;"></i>
           <span style="font-weight: 600; letter-spacing: 0.2px; color: #ffffff;">Support: <strong style="color: #a7f3d0; font-weight: 700;">+91 8638149032</strong></span>
         </div>
         <div id="loginAppVersionBadge" data-app-version="v{version} Enterprise" style="font-weight: 700; color: #a7f3d0;">
-          v1.1.0 Enterprise
+          v1.1.1 Enterprise
         </div>
       </div>
 
@@ -56,7 +56,7 @@
 
     <!-- DYNAMIC ERROR / STATUS ALERT BANNER -->
     <div id="authAlertBox" class="auth-alert-box" role="alert">
-      <span id="authAlertIcon" class="auth-alert-icon">⚠️</span>
+      <i id="authAlertIcon" class="fas fa-exclamation-triangle auth-alert-icon"></i>
       <span id="authAlertText" class="auth-alert-text"></span>
     </div>
 
@@ -77,7 +77,6 @@
           </div>
           <div class="auth-input-wrapper">
             <div class="auth-input-prefix">
-              <span>🇮🇳</span>
               <span>+91</span>
             </div>
             <input 
@@ -90,7 +89,7 @@
               autofocus 
               oninput="loginModule.onMobileInput(this)"
             >
-            <span id="loginMobileValid" class="auth-valid-check">✓</span>
+            <span id="loginMobileValid" class="auth-valid-check"><i class="fas fa-check"></i></span>
           </div>
         </div>
 
@@ -101,7 +100,7 @@
           </div>
           <div class="auth-input-wrapper">
             <div class="auth-input-prefix">
-              <span>🔒</span>
+              <i class="fas fa-lock" style="font-size: 13px; color: var(--text-muted);"></i>
             </div>
             <input 
               type="password" 
@@ -136,7 +135,7 @@
         <!-- Primary Submit Button with Dynamic Spinner -->
         <button type="button" id="btnLoginSubmit" class="auth-btn-primary" onclick="loginModule.submitLogin()">
           <span id="loginSpinner" class="auth-spinner" style="display: none;"></span>
-          <span id="loginBtnText">Sign In to Agency Portal ➔</span>
+          <span id="loginBtnText">Sign In to Agency Portal <i class="fas fa-arrow-right"></i></span>
         </button>
 
         <!-- Divider -->
@@ -146,7 +145,7 @@
 
         <!-- Secondary Actions -->
         <button type="button" class="auth-btn-secondary" onclick="loginModule.showRegister()">
-          <span>🏢 Create New Agency Account</span>
+          <span><i class="fas fa-building" style="margin-right: 6px;"></i> Create New Agency Account</span>
         </button>
       </div>
 
@@ -155,7 +154,7 @@
            ================================================================== -->
       <div id="authRegisterMode" style="display: none;">
         <button type="button" class="auth-btn-back" onclick="loginModule.showLogin()">
-          <span>← Back to Sign In</span>
+          <span><i class="fas fa-arrow-left"></i> Back to Sign In</span>
         </button>
 
         <h2 class="auth-form-title">Create Agency Account</h2>
@@ -167,7 +166,7 @@
             <label for="regBizNameInput" class="auth-field-label">Agency / Business Name</label>
           </div>
           <div class="auth-input-wrapper compact">
-            <div class="auth-input-prefix">🏢</div>
+            <div class="auth-input-prefix"><i class="fas fa-building" style="font-size: 13px; color: var(--text-muted);"></i></div>
             <input 
               type="text" 
               id="regBizNameInput" 
@@ -185,7 +184,7 @@
             <label for="regMobileInput" class="auth-field-label">10-Digit Mobile Number</label>
           </div>
           <div class="auth-input-wrapper compact">
-            <div class="auth-input-prefix">🇮🇳 +91</div>
+            <div class="auth-input-prefix">+91</div>
             <input 
               type="tel" 
               id="regMobileInput" 
@@ -205,7 +204,7 @@
               <label for="regMpinInput" class="auth-field-label">Create MPIN</label>
             </div>
             <div class="auth-input-wrapper compact">
-              <div class="auth-input-prefix">🔒</div>
+              <div class="auth-input-prefix"><i class="fas fa-lock" style="font-size: 13px; color: var(--text-muted);"></i></div>
               <input 
                 type="password" 
                 id="regMpinInput" 
@@ -222,7 +221,7 @@
               <label for="regConfMpinInput" class="auth-field-label">Confirm MPIN</label>
             </div>
             <div class="auth-input-wrapper compact">
-              <div class="auth-input-prefix">🔐</div>
+              <div class="auth-input-prefix"><i class="fas fa-key" style="font-size: 13px; color: var(--text-muted);"></i></div>
               <input 
                 type="password" 
                 id="regConfMpinInput" 
@@ -246,7 +245,7 @@
            ================================================================== -->
       <div id="authActivationMode" style="display: none;">
         <button type="button" class="auth-btn-back" onclick="loginModule.showLogin()">
-          <span>← Back to Sign In</span>
+          <span><i class="fas fa-arrow-left"></i> Back to Sign In</span>
         </button>
 
         <h2 class="auth-form-title">Product License Activation</h2>
@@ -258,7 +257,7 @@
             <label for="actKeyInput" class="auth-field-label">Product License Key</label>
           </div>
           <div class="auth-input-wrapper">
-            <div class="auth-input-prefix">🔑</div>
+            <div class="auth-input-prefix"><i class="fas fa-key" style="font-size: 13px; color: var(--text-muted);"></i></div>
             <input 
               type="text" 
               id="actKeyInput" 

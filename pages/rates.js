@@ -5,13 +5,13 @@
 
 const ratesModule = {
   currentMonth: new Date().getMonth() + 1,
-  currentYear: new Date().getFullYear(),
+  currentYear: (window.app?.getBusinessYear ? window.app.getBusinessYear() : new Date().getFullYear()),
   cachedSummary: null,
 
   async init() {
     const d = new Date();
     this.currentMonth = d.getMonth() + 1;
-    this.currentYear = d.getFullYear();
+    this.currentYear = window.app?.getBusinessYear ? window.app.getBusinessYear() : d.getFullYear();
 
     const mSelect = document.getElementById('ratesMonthSelect');
     const ySelect = document.getElementById('ratesYearSelect');
@@ -159,10 +159,10 @@ const ratesModule = {
       if (statDedPct) statDedPct.innerText = `${effectiveDedPct.toFixed(1)}% avg deduction`;
 
       if (statAvgRate) statAvgRate.innerText = `₹ ${weightedAvgRate.toFixed(2)}`;
-      if (statPayable) statPayable.innerText = `Rs. ${Math.round(totalAmt).toLocaleString('en-IN')}`;
+      if (statPayable) statPayable.innerText = `₹ ${Math.round(totalAmt).toLocaleString('en-IN')}`;
       if (statPayableSub) {
         if (summary.cash_entries > 0) {
-          statPayableSub.innerHTML = `Net payout • <span style="color: #10b981; font-weight: 700; white-space: nowrap;">💵 ₹${Math.round(summary.cash_amount).toLocaleString('en-IN')} Spot Cash</span>`;
+          statPayableSub.innerHTML = `Net payout • <span style="color: #10b981; font-weight: 700; white-space: nowrap;"><i class="fas fa-money-bill-wave"></i> ₹ ${Math.round(summary.cash_amount).toLocaleString('en-IN')} Spot Cash</span>`;
         } else {
           statPayableSub.innerText = 'Net monthly payout';
         }
@@ -186,7 +186,7 @@ const ratesModule = {
 
         const curRate = dInfo.rate ? Number(dInfo.rate).toFixed(2).replace(/\.?0+$/, '') : '';
         const curDed = dInfo.standard_deduction_pct ? Number(dInfo.standard_deduction_pct).toFixed(1) : '';
-        const fRate = fInfo.rate ? `₹${Number(fInfo.rate).toFixed(2).replace(/\.?0+$/, '')}` : '—';
+        const fRate = fInfo.rate ? `₹ ${Number(fInfo.rate).toFixed(2).replace(/\.?0+$/, '')}` : '—';
         const fDed = fInfo.water_deduction_pct ? `${Number(fInfo.water_deduction_pct).toFixed(1)}%` : '—';
 
         const rowBg = isSunday 
@@ -203,11 +203,11 @@ const ratesModule = {
           activityPill = `
             <div style="display: flex; flex-direction: column; justify-content: center; gap: 1px;">
               <span style="font-size: 11px; font-weight: 700; color: var(--accent-emerald-light); font-family: var(--font-mono); white-space: nowrap; display: inline-flex; align-items: center; gap: 4px;">
-                <span style="color: var(--accent-emerald); font-size: 8px;">●</span> ${Math.round(dInfo.gross).toLocaleString('en-IN')} kg
+                <i class="fas fa-circle" style="color: var(--accent-emerald); font-size: 6px;"></i> ${Math.round(dInfo.gross).toLocaleString('en-IN')} kg
               </span>
               ${hasCash ? `
                 <span title="${dInfo.cash_entries} of ${dInfo.entries} slips Spot Cash Paid (Rate Locked)" style="display: inline-flex; align-items: center; gap: 2px; font-size: 8.5px; font-weight: 700; color: #10b981; background: rgba(16, 185, 129, 0.15); border: 1px solid rgba(16, 185, 129, 0.3); border-radius: 3px; padding: 0 4px; white-space: nowrap; line-height: 1.2;">
-                  💵 ${dInfo.cash_entries} Cash
+                  <i class="fas fa-money-bill-wave"></i> ${dInfo.cash_entries} Cash
                 </span>
               ` : ''}
             </div>
@@ -219,7 +219,7 @@ const ratesModule = {
             <div style="display: flex; align-items: center; gap: 4px; white-space: nowrap;">
               <span style="font-size: 12px; font-weight: 800; color: ${dayColor}; font-family: var(--font-mono);">${String(day).padStart(2, '0')}</span>
               <span style="font-size: 11px; font-weight: 600; color: ${isSunday ? 'var(--accent-red)' : 'var(--text-secondary)'};">${dayName}</span>
-              ${isAllCash ? '<span title="All slips are locked Spot Cash Paid" style="font-size: 9px; color: #10b981;">🔒</span>' : ''}
+              ${isAllCash ? '<span title="All slips are locked Spot Cash Paid" style="font-size: 9px; color: #10b981;"><i class="fas fa-lock"></i></span>' : ''}
             </div>
 
             <div style="min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${activityPill}</div>
@@ -262,7 +262,7 @@ const ratesModule = {
         if (ledgerScroll) {
           ledgerScroll.innerHTML = `
             <div style="text-align: center; color: var(--text-muted); padding: 60px 20px; font-size: 13px;">
-              <div style="font-size: 32px; margin-bottom: 8px;">🍃</div>
+              <div style="font-size: 32px; margin-bottom: 8px; color: var(--accent-emerald);"><i class="fas fa-leaf"></i></div>
               <div style="font-weight: 700; color: var(--text-secondary);">No green leaf collections recorded for this month</div>
               <div style="font-size: 11px; margin-top: 4px;">Collections recorded in the Leaf Collection screen will automatically appear here.</div>
             </div>
@@ -286,20 +286,20 @@ const ratesModule = {
             ? `<div style="text-align: center; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;">
                  <span style="color: var(--text-muted); font-weight: 600; font-family: var(--font-mono);">${r.entries}</span>
                  <span title="${r.cash_entries} of ${r.entries} slips Cash Paid (Locked)" style="display: inline-flex; align-items: center; gap: 2px; font-size: 8.5px; font-weight: 700; color: #10b981; background: rgba(16, 185, 129, 0.16); border: 1px solid rgba(16, 185, 129, 0.3); border-radius: 3px; padding: 0 3px; white-space: nowrap;">
-                   💵 ${r.cash_entries === r.entries ? 'Cash' : `${r.cash_entries}C`}
+                   <i class="fas fa-money-bill-wave" style="font-size: 8px;"></i> ${r.cash_entries === r.entries ? 'Cash' : `${r.cash_entries}C`}
                  </span>
                </div>`
             : `<div style="color: var(--text-muted); text-align: center; font-weight: 600;">${r.entries}</div>`;
 
           const payableCell = (r.cash_entries || 0) > 0
             ? `<div style="text-align: right; display: flex; flex-direction: column; align-items: flex-end; justify-content: center; gap: 1px;">
-                 <span style="font-weight: 800; color: var(--text-primary); font-family: var(--font-mono);">₹${Math.round(r.amount).toLocaleString('en-IN')}</span>
+                 <span style="font-weight: 800; color: var(--text-primary); font-family: var(--font-mono);">₹ ${Math.round(r.amount).toLocaleString('en-IN')}</span>
                  ${r.cash_entries === r.entries 
-                   ? `<span style="font-size: 8.5px; font-weight: 700; color: #10b981; white-space: nowrap;">🔒 Cash Settled</span>`
-                   : `<span style="font-size: 8.5px; font-weight: 600; color: #10b981; white-space: nowrap;">(₹${Math.round(r.cash_amount).toLocaleString('en-IN')} Cash)</span>`
+                   ? `<span style="font-size: 8.5px; font-weight: 700; color: #10b981; white-space: nowrap;"><i class="fas fa-lock"></i> Cash Settled</span>`
+                   : `<span style="font-size: 8.5px; font-weight: 600; color: #10b981; white-space: nowrap;">(₹ ${Math.round(r.cash_amount).toLocaleString('en-IN')} Cash)</span>`
                  }
                </div>`
-            : `<div style="font-weight: 800; color: var(--text-primary); text-align: right; font-family: var(--font-mono);">₹${Math.round(r.amount).toLocaleString('en-IN')}</div>`;
+            : `<div style="font-weight: 800; color: var(--text-primary); text-align: right; font-family: var(--font-mono);">₹ ${Math.round(r.amount).toLocaleString('en-IN')}</div>`;
 
           ledgerHtml += `
             <div style="display: grid; grid-template-columns: 55px 50px 1fr 65px 1fr 75px 1.2fr 34px; gap: 4px; align-items: center; padding: 7px 10px; margin-bottom: 2px; border-radius: 6px; background: ${rowBg}; font-size: 12px; cursor: pointer; transition: background 0.15s ease;"
@@ -310,9 +310,9 @@ const ratesModule = {
               <div style="color: var(--accent-blue); text-align: right; font-family: var(--font-mono);">${Math.round(r.gross).toLocaleString('en-IN')}</div>
               <div style="color: var(--accent-amber); font-weight: 700; text-align: center;">${Number(r.standard_deduction_pct || 0).toFixed(1)}%</div>
               <div style="color: var(--accent-emerald-light); font-weight: 700; text-align: right; font-family: var(--font-mono);">${Math.round(r.net).toLocaleString('en-IN')}</div>
-              <div style="color: var(--text-secondary); text-align: right; font-family: var(--font-mono);">₹${Number(r.rate || 0).toFixed(2)}</div>
+              <div style="color: var(--text-secondary); text-align: right; font-family: var(--font-mono);">₹ ${Number(r.rate || 0).toFixed(2)}</div>
               ${payableCell}
-              <div style="text-align: center; color: var(--text-muted); font-size: 11px;" title="Inspect day details">🔍</div>
+              <div style="text-align: center; color: var(--text-muted); font-size: 11px;" title="Inspect day details"><i class="fas fa-search"></i></div>
             </div>
           `;
         });
@@ -331,17 +331,17 @@ const ratesModule = {
       if (footGross) footGross.innerText = Math.round(totalGross).toLocaleString('en-IN');
       if (footDed) footDed.innerText = `${effectiveDedPct.toFixed(1)}%`;
       if (footNet) footNet.innerText = Math.round(totalNet).toLocaleString('en-IN');
-      if (footRate) footRate.innerText = `₹${weightedAvgRate.toFixed(2)}`;
+      if (footRate) footRate.innerText = `₹ ${weightedAvgRate.toFixed(2)}`;
       if (footAmt) {
         if ((summary.cash_amount || 0) > 0) {
           footAmt.innerHTML = `
             <div style="display: flex; flex-direction: column; align-items: flex-end; justify-content: center; gap: 1px;">
-              <span>₹${Math.round(totalAmt).toLocaleString('en-IN')}</span>
-              <span style="font-size: 8.5px; font-weight: 700; color: #10b981; white-space: nowrap;">(₹${Math.round(summary.cash_amount).toLocaleString('en-IN')} Cash)</span>
+              <span>₹ ${Math.round(totalAmt).toLocaleString('en-IN')}</span>
+              <span style="font-size: 8.5px; font-weight: 700; color: #10b981; white-space: nowrap;">(₹ ${Math.round(summary.cash_amount).toLocaleString('en-IN')} Cash)</span>
             </div>
           `;
         } else {
-          footAmt.innerText = `₹${Math.round(totalAmt).toLocaleString('en-IN')}`;
+          footAmt.innerText = `₹ ${Math.round(totalAmt).toLocaleString('en-IN')}`;
         }
       }
 
@@ -429,7 +429,7 @@ const ratesModule = {
     const year = parseInt(document.getElementById('ratesYearSelect')?.value);
 
     let confirmMsg = `Apply bulk rate adjustments from Day ${fromDay} to Day ${toDay}?\n`;
-    if (rate !== null) confirmMsg += `• Rate: ₹${rate}\n`;
+    if (rate !== null) confirmMsg += `• Rate: ₹ ${rate}\n`;
     if (ded !== null) confirmMsg += `• Ded%: ${ded}%\n`;
     confirmMsg += `• Skip Sundays: ${noSun ? 'Yes' : 'No'}`;
 
@@ -518,7 +518,7 @@ const ratesModule = {
 
       if (sub) {
         if (cashCount > 0) {
-          sub.innerHTML = `${rows.length} garden owner collection receipt${rows.length === 1 ? '' : 's'} recorded • <span style="display: inline-flex; align-items: center; gap: 3px; font-weight: 700; color: #10b981;"><span>💵</span> ${cashCount} Spot Cash (Rate Locked)</span>`;
+          sub.innerHTML = `${rows.length} garden owner collection receipt${rows.length === 1 ? '' : 's'} recorded • <span style="display: inline-flex; align-items: center; gap: 3px; font-weight: 700; color: #10b981;"><span><i class="fas fa-money-bill-wave"></i></span> ${cashCount} Spot Cash (Rate Locked)</span>`;
         } else {
           sub.innerText = `${rows.length} garden owner collection receipt${rows.length === 1 ? '' : 's'} recorded`;
         }
@@ -561,19 +561,19 @@ const ratesModule = {
             <td style="padding: 8px; text-align: center; font-family: var(--font-mono); color: var(--accent-amber);">${Number(r.bag_weight_kg).toFixed(1)}%</td>
             <td style="padding: 8px; text-align: right; font-family: var(--font-mono); color: var(--accent-emerald-light); font-weight: 700;">${Math.round(r.net_weight_kg)} kg</td>
             <td style="padding: 8px; text-align: right; font-family: var(--font-mono); color: var(--text-secondary);">
-              <div>₹${Number(r.rate_per_kg).toFixed(2)}</div>
-              ${isCash ? '<div style="font-size: 9px; color: #10b981; font-weight: 700;">🔒 Rate Locked</div>' : ''}
+              <div>₹ ${Number(r.rate_per_kg).toFixed(2)}</div>
+              ${isCash ? '<div style="font-size: 9px; color: #10b981; font-weight: 700;"><i class="fas fa-lock"></i> Rate Locked</div>' : ''}
             </td>
             <td style="padding: 8px; text-align: right; font-family: var(--font-mono); color: var(--text-primary); font-weight: 800;">
-              <div>₹${Math.round(r.amount).toLocaleString('en-IN')}</div>
+              <div>₹ ${Math.round(r.amount).toLocaleString('en-IN')}</div>
             </td>
             <td style="padding: 8px; text-align: center;">
               ${isCash 
                 ? `<span class="badge badge-emerald" style="display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; font-size: 10.5px; font-weight: 700; padding: 2.5px 8px; border-radius: 5px; line-height: 1.2;">
-                     <span>💵</span><span>Spot Cash</span>
+                     <span><i class="fas fa-money-bill-wave"></i></span><span>Spot Cash</span>
                    </span>`
                 : `<span class="badge" style="display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; font-size: 10.5px; font-weight: 600; padding: 2.5px 8px; border-radius: 5px; line-height: 1.2; background: rgba(255, 255, 255, 0.06); color: var(--text-muted); border: 1px solid var(--border-subtle);">
-                     <span>📅</span><span>Monthly Ledger</span>
+                     <span><i class="fas fa-calendar-alt"></i></span><span>Monthly Ledger</span>
                    </span>`
               }
             </td>
@@ -621,7 +621,7 @@ const ratesModule = {
       const dayName = dtObj.toLocaleDateString('en-US', { weekday: 'short' });
       const fInfo = factoryMap[r.date] || {};
 
-      const fRate = fInfo.rate ? `₹${Number(fInfo.rate).toFixed(2)}` : '—';
+      const fRate = fInfo.rate ? `₹ ${Number(fInfo.rate).toFixed(2)}` : '—';
       const fDed = fInfo.water_deduction_pct ? `${Number(fInfo.water_deduction_pct).toFixed(1)}%` : '—';
       const rowBg = idx % 2 === 0 ? '#ffffff' : '#f8fafc';
 
@@ -633,8 +633,8 @@ const ratesModule = {
           <td style="padding: 7px 10px; border-bottom: 1px solid #e2e8f0; text-align: right; font-family: monospace;">${Number(r.gross).toFixed(2)}</td>
           <td style="padding: 7px 8px; border-bottom: 1px solid #e2e8f0; text-align: center; color: #d97706;">${Number(r.standard_deduction_pct || 0).toFixed(1)}%</td>
           <td style="padding: 7px 10px; border-bottom: 1px solid #e2e8f0; text-align: right; font-family: monospace; font-weight: 600;">${Number(r.net).toFixed(2)}</td>
-          <td style="padding: 7px 10px; border-bottom: 1px solid #e2e8f0; text-align: right; font-family: monospace;">₹${Number(r.rate || 0).toFixed(2)}</td>
-          <td style="padding: 7px 10px; border-bottom: 1px solid #e2e8f0; text-align: right; font-family: monospace; font-weight: 700;">₹${Math.round(r.amount).toLocaleString('en-IN')}</td>
+          <td style="padding: 7px 10px; border-bottom: 1px solid #e2e8f0; text-align: right; font-family: monospace;">₹ ${Number(r.rate || 0).toFixed(2)}</td>
+          <td style="padding: 7px 10px; border-bottom: 1px solid #e2e8f0; text-align: right; font-family: monospace; font-weight: 700;">₹ ${Math.round(r.amount).toLocaleString('en-IN')}</td>
           <td style="padding: 7px 8px; border-bottom: 1px solid #e2e8f0; text-align: center; color: #64748b;">${fRate}</td>
           <td style="padding: 7px 8px; border-bottom: 1px solid #e2e8f0; text-align: center; color: #64748b;">${fDed}</td>
         </tr>
@@ -844,8 +844,8 @@ const ratesModule = {
               <td style="text-align: right; font-family: monospace;">${Number(totalGross).toFixed(2)}</td>
               <td style="text-align: center; color: #d97706;">${avgDedPct.toFixed(1)}%</td>
               <td style="text-align: right; font-family: monospace;">${Number(totalNet).toFixed(2)}</td>
-              <td style="text-align: right; font-family: monospace;">₹${weightedRate.toFixed(2)}</td>
-              <td style="text-align: right; font-family: monospace;">₹${Math.round(totalAmt).toLocaleString('en-IN')}</td>
+              <td style="text-align: right; font-family: monospace;">₹ ${weightedRate.toFixed(2)}</td>
+              <td style="text-align: right; font-family: monospace;">₹ ${Math.round(totalAmt).toLocaleString('en-IN')}</td>
               <td colspan="2" style="text-align: center; color: #64748b; font-size: 9px;">Audited Ledger</td>
             </tr>
           </tfoot>

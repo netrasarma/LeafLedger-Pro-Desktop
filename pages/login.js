@@ -218,7 +218,7 @@ class LoginModule {
         }
 
         if (!isActivated) {
-          this.setButtonLoading('btnLoginSubmit', 'loginSpinner', 'loginBtnText', false, 'Sign In to Agency Portal ➔');
+          this.setButtonLoading('btnLoginSubmit', 'loginSpinner', 'loginBtnText', false, 'Sign In to Agency Portal');
           this.showAlert('warning', 'Commercial License Required: This workstation is not activated.');
 
           // Switch immediately to License Activation screen
@@ -229,10 +229,10 @@ class LoginModule {
           return;
         }
 
-        this.showAlert('success', '✓ Access Granted! Initializing executive workspace...');
+        this.showAlert('success', 'Access Granted! Initializing executive workspace...');
         
         const btnText = document.getElementById('loginBtnText');
-        if (btnText) btnText.innerText = 'Access Granted ✓';
+        if (btnText) btnText.innerHTML = 'Access Granted <i class="fas fa-check"></i>';
 
         // Smooth visual handover to workspace
         setTimeout(() => {
@@ -249,13 +249,13 @@ class LoginModule {
       } else {
         const errorMsg = res?.message || 'Invalid mobile number or security MPIN. Please try again.';
         this.showAlert('error', errorMsg);
-        this.setButtonLoading('btnLoginSubmit', 'loginSpinner', 'loginBtnText', false, 'Sign In to Agency Portal ➔');
+        this.setButtonLoading('btnLoginSubmit', 'loginSpinner', 'loginBtnText', false, 'Sign In to Agency Portal');
         mpinIn?.select();
       }
     } catch (err) {
       console.error('[LoginModule] Authentication error:', err);
       this.showAlert('error', err.message || 'Database connection error. Please verify SQLite service is active.');
-      this.setButtonLoading('btnLoginSubmit', 'loginSpinner', 'loginBtnText', false, 'Sign In to Agency Portal ➔');
+      this.setButtonLoading('btnLoginSubmit', 'loginSpinner', 'loginBtnText', false, 'Sign In to Agency Portal');
       mpinIn?.select();
     }
   }
@@ -341,7 +341,7 @@ class LoginModule {
           this.onMobileInput(mobIn, false);
         }
 
-        this.showAlert('success', '✓ Account registered successfully! Please enter your MPIN to sign in.');
+        this.showAlert('success', 'Account registered successfully! Please enter your MPIN to sign in.');
         document.getElementById('loginMpinInput')?.focus();
       } else {
         this.showAlert('error', res?.message || 'Registration failed. Mobile may already be registered.');
@@ -399,7 +399,7 @@ class LoginModule {
           await window.app.checkLicenseStatus();
         }
         this.showLogin();
-        this.showAlert('success', '✓ Enterprise License Activated! Please enter your MPIN to open workspace.');
+        this.showAlert('success', 'Enterprise License Activated! Please enter your MPIN to open workspace.');
         document.getElementById('loginMpinInput')?.focus();
       } else {
         this.showAlert('error', res?.message || 'Invalid or expired hardware product key. Contact official support.');
@@ -471,9 +471,16 @@ class LoginModule {
     alertText.innerText = message;
 
     if (alertIcon) {
-      if (type === 'error') alertIcon.innerText = '⚠️';
-      else if (type === 'success') alertIcon.innerText = '✓';
-      else alertIcon.innerText = 'ℹ️';
+      if (type === 'error') {
+        alertIcon.className = 'fas fa-exclamation-triangle auth-alert-icon';
+        alertIcon.innerText = '';
+      } else if (type === 'success') {
+        alertIcon.className = 'fas fa-check-circle auth-alert-icon';
+        alertIcon.innerText = '';
+      } else {
+        alertIcon.className = 'fas fa-info-circle auth-alert-icon';
+        alertIcon.innerText = '';
+      }
     }
 
     alertBox.style.display = 'flex';

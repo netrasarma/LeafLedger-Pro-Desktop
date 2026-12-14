@@ -1,4 +1,4 @@
-<section id="view-factory" class="view-page active" style="padding: 24px 32px;">
+<section id="view-factory" class="view-page active">
   
   <!-- Header Row with Tabs and Manage Factories Button -->
   <header style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; flex-wrap: wrap; gap: 14px;">
@@ -20,15 +20,15 @@
     </div>
 
     <div style="display: flex; align-items: center; gap: 10px;">
-      <!-- ＋ New Entry Primary Action Button (Daily tab only) -->
+      <!-- New Entry Primary Action Button (Daily tab only) -->
       <button type="button" id="factNewEntryBtn" class="btn btn-primary btn-sm" style="height: 34px; border-radius: 8px; font-weight: 700; font-size: 12.5px; padding: 0 14px; display: flex; align-items: center; gap: 6px;" onclick="factoryModule.openNewEntryModal()">
-        <span>＋</span>
+        <i class="fas fa-plus"></i>
         <span>New Entry</span>
       </button>
 
       <!-- Manage Factories Button -->
       <button type="button" class="btn btn-secondary btn-sm" style="height: 34px; border-radius: 8px; font-weight: 700; font-size: 12.5px; padding: 0 12px; color: var(--accent-emerald-light);" onclick="factoryModule.openManageModal()">
-        ⚙️ Manage Factories
+        <i class="fas fa-cog" style="margin-right: 5px;"></i> Manage Factories
       </button>
     </div>
   </header>
@@ -41,9 +41,9 @@
       <div style="display: flex; align-items: center; gap: 8px;">
         <span style="font-size: 12px; font-weight: 700; color: var(--text-muted);">DATE</span>
         <div style="display: flex; align-items: center; gap: 6px;">
-          <button type="button" class="btn btn-secondary btn-sm" onclick="factoryModule.prevDay()">◀</button>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="factoryModule.prevDay()"><i class="fas fa-chevron-left"></i></button>
           <input type="date" id="factDateInput" class="form-input mono" style="width: 160px; height: 36px;" onchange="factoryModule.onDateChange()">
-          <button type="button" class="btn btn-secondary btn-sm" onclick="factoryModule.nextDay()">▶</button>
+          <button type="button" class="btn btn-secondary btn-sm" onclick="factoryModule.nextDay()"><i class="fas fa-chevron-right"></i></button>
         </div>
       </div>
 
@@ -65,22 +65,33 @@
     </div>
 
     <!-- Full-Width: Delivery Log Table -->
-    <div style="background: var(--bg-card); border-radius: 14px; padding: 22px; border: 1px solid var(--border-subtle);">
+    <div class="table-container" style="background: var(--bg-card); border-radius: 14px; padding: 22px; border: 1px solid var(--border-subtle); overflow-x: auto;">
       <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px;">
         <div style="font-size: 12px; font-weight: 800; color: var(--text-muted); letter-spacing: 0.5px;">FACTORY DELIVERY LOG</div>
       </div>
 
-      <table class="data-table">
+      <table class="data-table" style="width: 100%; min-width: 780px; table-layout: fixed;">
+        <colgroup>
+          <col style="width: 16%;">
+          <col style="width: 11%;">
+          <col style="width: 13%;">
+          <col style="width: 10%;">
+          <col style="width: 8%;">
+          <col style="width: 10%;">
+          <col style="width: 10%;">
+          <col style="width: 12%;">
+          <col style="width: 10%;">
+        </colgroup>
         <thead>
           <tr>
-            <th>Factory</th>
-            <th>Challan</th>
-            <th>Delivered By</th>
-            <th>Gross (kg)</th>
-            <th>Ded %</th>
-            <th>Net (kg)</th>
-            <th>Rate (₹)</th>
-            <th>Amount (₹)</th>
+            <th style="text-align: left;">Factory</th>
+            <th style="text-align: left;">Challan</th>
+            <th style="text-align: left;">Delivered By</th>
+            <th style="text-align: right;">Gross (kg)</th>
+            <th style="text-align: right;">Ded %</th>
+            <th style="text-align: right;">Net (kg)</th>
+            <th style="text-align: right;">Rate (₹)</th>
+            <th style="text-align: right;">Amount (₹)</th>
             <th style="text-align: right;">Action</th>
           </tr>
         </thead>
@@ -97,7 +108,7 @@
     <div style="display: flex; align-items: center; justify-content: space-between; background: var(--bg-card); border-radius: 12px; padding: 14px 20px; border: 1px solid var(--border-subtle); margin-bottom: 18px; flex-wrap: wrap; gap: 12px;">
       <div style="display: flex; align-items: center; gap: 12px;">
         <span style="font-size: 13px; font-weight: 700; color: var(--text-secondary);">Month / Year:</span>
-        <select id="factPayMonthSelect" class="form-select" style="width: 140px; height: 36px;" onchange="factoryModule.loadPaymentsData()">
+        <select id="factPayMonthSelect" class="form-select" style="width: 140px; height: 38px; padding: 0 24px 0 10px; font-size: 13px; font-weight: 600; line-height: normal;" onchange="factoryModule.loadPaymentsData()">
           <option value="1">January</option>
           <option value="2">February</option>
           <option value="3">March</option>
@@ -111,13 +122,13 @@
           <option value="11">November</option>
           <option value="12">December</option>
         </select>
-        <input type="number" id="factPayYearInput" class="form-input mono" style="width: 85px; height: 36px;" value="2026" onchange="factoryModule.loadPaymentsData()">
+        <input type="number" id="factPayYearInput" class="form-input mono" style="width: 85px; height: 38px; padding: 4px 10px; font-size: 13px; font-weight: 700; line-height: 1.4;" value="2026" onchange="factoryModule.loadPaymentsData()">
       </div>
 
       <div style="display: flex; align-items: center; gap: 14px;">
         <div style="text-align: right;">
           <div style="font-size: 10px; font-weight: 800; color: var(--text-muted);">TOTAL OUTSTANDING</div>
-          <div id="factHudOutstanding" style="font-size: 20px; font-weight: 800; color: #ef4444; font-family: var(--font-mono);">Rs. 0</div>
+          <div id="factHudOutstanding" style="font-size: 20px; font-weight: 800; color: #ef4444; font-family: var(--font-mono);">₹ 0</div>
         </div>
       </div>
     </div>
@@ -159,7 +170,7 @@
           </div>
 
           <button type="button" class="btn btn-primary" style="width: 100%; height: 46px; font-weight: 700; border-radius: 12px; justify-content: center;" onclick="factoryModule.commitPayment()">
-            ✅ &nbsp;COMMIT SETTLEMENT
+            <i class="fas fa-check-circle" style="margin-right: 6px;"></i> COMMIT SETTLEMENT
           </button>
         </div>
 
@@ -170,20 +181,31 @@
             <div id="factEvPeriodBadge" style="font-size: 11px; color: var(--text-muted); background: var(--bg-input); padding: 4px 10px; border-radius: 6px;"></div>
           </div>
 
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th>Date</th>
-                <th>Challan</th>
-                <th>Gross (kg)</th>
-                <th>Ded %</th>
-                <th>Net (kg)</th>
-                <th>Rate (₹)</th>
-                <th>Amount (₹)</th>
-              </tr>
-            </thead>
-            <tbody id="factAuditEvidenceTableBody"></tbody>
-          </table>
+          <div class="table-container" style="overflow-x: auto;">
+            <table class="data-table" style="width: 100%; min-width: 580px; table-layout: fixed;">
+              <colgroup>
+                <col style="width: 16%;">
+                <col style="width: 14%;">
+                <col style="width: 14%;">
+                <col style="width: 12%;">
+                <col style="width: 14%;">
+                <col style="width: 14%;">
+                <col style="width: 16%;">
+              </colgroup>
+              <thead>
+                <tr>
+                  <th style="text-align: left;">Date</th>
+                  <th style="text-align: left;">Challan</th>
+                  <th style="text-align: right;">Gross (kg)</th>
+                  <th style="text-align: right;">Ded %</th>
+                  <th style="text-align: right;">Net (kg)</th>
+                  <th style="text-align: right;">Rate (₹)</th>
+                  <th style="text-align: right;">Amount (₹)</th>
+                </tr>
+              </thead>
+              <tbody id="factAuditEvidenceTableBody"></tbody>
+            </table>
+          </div>
         </div>
 
       </div>
@@ -198,7 +220,7 @@
       <!-- Row 1: Filters -->
       <div style="display: flex; align-items: center; gap: 14px; margin-bottom: 14px; flex-wrap: wrap;">
         <span style="font-size: 13px; font-weight: 700; color: var(--text-secondary);">Month / Year:</span>
-        <select id="factBulkMonthSelect" class="form-select" style="width: 130px; height: 34px;" onchange="factoryModule.loadBulkData()">
+        <select id="factBulkMonthSelect" class="form-select" style="width: 140px; height: 38px; padding: 0 24px 0 10px; font-size: 13px; font-weight: 600; line-height: normal;" onchange="factoryModule.loadBulkData()">
           <option value="1">January</option>
           <option value="2">February</option>
           <option value="3">March</option>
@@ -212,10 +234,10 @@
           <option value="11">November</option>
           <option value="12">December</option>
         </select>
-        <input type="number" id="factBulkYearInput" class="form-input mono" style="width: 85px; height: 34px;" value="2026" onchange="factoryModule.loadBulkData()">
+        <input type="number" id="factBulkYearInput" class="form-input mono" style="width: 85px; height: 38px; padding: 4px 10px; font-size: 13px; font-weight: 700; line-height: 1.4;" value="2026" onchange="factoryModule.loadBulkData()">
 
         <span style="font-size: 13px; font-weight: 700; color: var(--text-secondary); margin-left: 10px;">Factory:</span>
-        <select id="factBulkFactorySelect" class="form-select" style="width: 160px; height: 34px;" onchange="factoryModule.loadBulkData()">
+        <select id="factBulkFactorySelect" class="form-select" style="width: 180px; height: 38px; padding: 0 24px 0 10px; font-size: 13px; font-weight: 600; line-height: normal;" onchange="factoryModule.loadBulkData()">
           <option value="ALL">All Factories</option>
         </select>
       </div>
@@ -245,7 +267,7 @@
         </div>
 
         <button type="button" class="btn btn-danger btn-sm" style="height: 30px; font-weight: 700;" onclick="factoryModule.saveAllBulk()">
-          💾 &nbsp;Save All Changes
+          <i class="fas fa-save" style="margin-right: 6px;"></i> Save All Changes
         </button>
       </div>
 
@@ -263,22 +285,31 @@
       </div>
       <div style="background: var(--bg-card); border-radius: 12px; padding: 14px 18px; border: 1px solid var(--border-subtle);">
         <div style="font-size: 11px; font-weight: 700; color: var(--text-secondary);">Total Receivable</div>
-        <div id="factBulkReceivableStat" style="font-size: 20px; font-weight: 800; color: #ff9800; margin-top: 4px;">Rs. 0</div>
+        <div id="factBulkReceivableStat" style="font-size: 20px; font-weight: 800; color: #ff9800; margin-top: 4px;">₹ 0</div>
       </div>
     </div>
 
     <!-- Bulk Table -->
-    <div style="background: var(--bg-card); border-radius: 14px; border: 1px solid var(--border-subtle); overflow: hidden;">
-      <table class="data-table">
+    <div class="table-container" style="background: var(--bg-card); border-radius: 14px; border: 1px solid var(--border-subtle); overflow-x: auto;">
+      <table class="data-table" style="width: 100%; min-width: 750px; table-layout: fixed;">
+        <colgroup>
+          <col style="width: 12%;">
+          <col style="width: 18%;">
+          <col style="width: 14%;">
+          <col style="width: 14%;">
+          <col style="width: 12%;">
+          <col style="width: 14%;">
+          <col style="width: 16%;">
+        </colgroup>
         <thead>
           <tr>
-            <th>Date</th>
-            <th>Factory Name</th>
-            <th>Gross Weight</th>
-            <th>Factory Rate (₹)</th>
-            <th>Ded (%)</th>
-            <th>Net Weight (kg)</th>
-            <th>Payable Amount (₹)</th>
+            <th style="text-align: left;">Date</th>
+            <th style="text-align: left;">Factory Name</th>
+            <th style="text-align: right;">Gross Weight</th>
+            <th style="text-align: right;">Factory Rate (₹)</th>
+            <th style="text-align: right;">Ded (%)</th>
+            <th style="text-align: right;">Net Weight (kg)</th>
+            <th style="text-align: right;">Payable Amount (₹)</th>
           </tr>
         </thead>
         <tbody id="factBulkTableBody"></tbody>
@@ -291,7 +322,7 @@
     <div class="modal-box" style="width: 520px;">
       <div class="modal-header">
         <h3 id="factModalTitle" class="modal-title">Log Factory Delivery</h3>
-        <button class="modal-close-btn" onclick="app.closeModal('modalFactoryEntry')">✕</button>
+        <button class="modal-close-btn" onclick="app.closeModal('modalFactoryEntry')"><i class="fas fa-times"></i></button>
       </div>
       <div class="modal-body" style="padding: 20px 24px; display: flex; flex-direction: column; gap: 14px;">
 
@@ -336,9 +367,9 @@
           <div style="display: flex; flex-direction: column; gap: 8px;">
             <select id="factDeliveredBySelect" class="form-select" onchange="factoryModule.onDeliveredBySelectChange(this.value)">
               <option value="">-- Select Company / Staff / Custom --</option>
-              <option id="factOptCompany" value="__COMPANY__">🏢 Company</option>
-              <optgroup id="factDeliveredByStaffGroup" label="👷 Staff Members"></optgroup>
-              <option value="__CUSTOM__">✏️ Custom / Other Driver...</option>
+              <option id="factOptCompany" value="__COMPANY__">Company</option>
+              <optgroup id="factDeliveredByStaffGroup" label="Staff Members"></optgroup>
+              <option value="__CUSTOM__">Custom / Other Driver...</option>
             </select>
             <div id="factDeliveredByQuickChips" style="display: flex; gap: 6px; flex-wrap: wrap;"></div>
             <input type="text" id="factDeliveredByInput" class="form-input" placeholder="Driver / Agent / Staff Name" autocomplete="off">
@@ -354,14 +385,14 @@
         <!-- Live Calc Summary -->
         <div style="background: var(--bg-input); border-radius: 10px; padding: 12px 16px; border: 1px solid var(--border-subtle); display: flex; align-items: center; justify-content: space-between;">
           <div id="factAgentTotalLabel" style="font-size: 13px; font-weight: 700; color: var(--accent-blue);">Garden: 0 kg</div>
-          <div id="factCalcAmountLabel" style="font-size: 13px; font-weight: 700; color: var(--accent-amber);">Amount: Rs. 0</div>
+          <div id="factCalcAmountLabel" style="font-size: 13px; font-weight: 700; color: var(--accent-amber);">Amount: ₹ 0</div>
         </div>
 
       </div>
       <div class="modal-footer">
         <button class="btn btn-secondary" onclick="app.closeModal('modalFactoryEntry')">Cancel</button>
         <button type="button" id="factSaveBtn" class="btn btn-primary" style="min-width: 180px; justify-content: center;" onclick="factoryModule.saveDailyRecord()">
-          💾 &nbsp;Save Factory Record
+          <i class="fas fa-save" style="margin-right: 6px;"></i> Save Factory Record
         </button>
       </div>
     </div>
@@ -373,13 +404,13 @@
       <div class="modal-header">
         <div>
           <h3 class="modal-title" style="display: flex; align-items: center; gap: 8px;">
-            <span>🏭</span> Manage Factories
+            <span><i class="fas fa-industry"></i></span> Manage Factories
           </h3>
           <p style="margin: 3px 0 0 0; font-size: 12px; color: var(--text-secondary);">
             Register and update tea factories, contact info, and default purchase rates
           </p>
         </div>
-        <button class="modal-close-btn" onclick="app.closeModal('modalManageFactories')">✕</button>
+        <button class="modal-close-btn" onclick="app.closeModal('modalManageFactories')"><i class="fas fa-times"></i></button>
       </div>
       <div class="modal-body" style="padding: 20px 24px; overflow-y: auto; flex: 1;">
         
@@ -387,7 +418,7 @@
         <div id="mFactFormCard" style="background: var(--bg-card); border-radius: 12px; padding: 18px 20px; margin-bottom: 20px; border: 1px solid var(--border-subtle); box-shadow: var(--shadow-sm); transition: border-color 0.2s ease;">
           <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px;">
             <div id="mFactFormTitle" style="font-size: 12px; font-weight: 800; color: var(--accent-emerald); text-transform: uppercase; letter-spacing: 0.5px;">
-              ＋ ADD NEW FACTORY
+              <i class="fas fa-plus"></i> ADD NEW FACTORY
             </div>
             <div id="mFactEditingBadge" style="display: none; font-size: 11px; padding: 2px 8px; border-radius: 999px; background: rgba(59, 130, 246, 0.15); color: #3b82f6; font-weight: 700;">
               EDITING MODE
@@ -421,7 +452,7 @@
               Cancel
             </button>
             <button type="button" id="mFactSubmitBtn" class="btn btn-primary btn-sm" style="font-weight: 700; height: 36px; padding: 0 22px; justify-content: center;" onclick="factoryModule.saveFactory()">
-              ＋ Add Factory
+              <i class="fas fa-plus"></i> Add Factory
             </button>
           </div>
         </div>

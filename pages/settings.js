@@ -115,7 +115,9 @@ class SettingsModule {
       if (brandEl) brandEl.innerText = name;
 
       app.showToast('Business information saved successfully!', 'success');
-      setTimeout(() => app.triggerSync(), 500);
+      if (window.electronAPI?.sync?.smartSync) {
+        window.electronAPI.sync.smartSync('app_users');
+      }
     } catch (e) {
       app.showToast(`Error saving profile: ${e.message}`, 'error');
     }
@@ -188,67 +190,17 @@ class SettingsModule {
     }
   }
 
-  // --- Tab 2: Session Manager ---
+  // --- Tab 2: Procurement Season ---
   async loadSessions() {
-    try {
-      let activeRes = await window.electronAPI.db.getOne(
-        `SELECT * FROM sessions WHERE is_active = 1 LIMIT 1;`
-      );
-      let activeSession = activeRes?.data;
-
-      // Auto-heal: If no session is marked active, but sessions exist in the table, activate the latest one automatically
-      if (!activeSession) {
-        const anyRes = await window.electronAPI.db.getOne(
-          `SELECT * FROM sessions ORDER BY created_at DESC, id DESC LIMIT 1;`
-        );
-        if (anyRes?.data?.id) {
-          await window.electronAPI.db.run(`UPDATE sessions SET is_active = 1, status = 'active' WHERE id = ?;`, [anyRes.data.id]);
-          activeSession = anyRes.data;
-        }
-      }
-
-      const activeLbl = document.getElementById('setActiveSessionDisplay');
-      if (activeLbl) {
-        activeLbl.innerText = activeSession ? activeSession.name : 'None';
-      }
-
-      const allRes = await window.electronAPI.db.query(
-        `SELECT * FROM sessions ORDER BY name DESC;`
-      );
-      this.sessions = allRes.data || [];
-
-      const select = document.getElementById('setSwitchSessionSelect');
-      if (select) {
-        select.innerHTML = this.sessions
-          .map(
-            (s) =>
-              `<option value="${s.id}" ${activeSession && activeSession.id === s.id ? 'selected' : ''}>${s.name}</option>`
-          )
-          .join('');
-      }
-    } catch (e) {
-      console.warn('[Settings] Load sessions error:', e);
+    const curYear = (window.app?.getBusinessYear ? window.app.getBusinessYear() : new Date().getFullYear()).toString();
+    const activeLbl = document.getElementById('setActiveSessionDisplay');
+    if (activeLbl) {
+      activeLbl.innerText = curYear;
     }
   }
 
-
   async switchSession() {
-    const select = document.getElementById('setSwitchSessionSelect');
-    const sid = select?.value;
-    if (!sid) return;
-
-    try {
-      await window.electronAPI.db.run(`UPDATE sessions SET is_active = 0, status = 'closed', sync_status = 0, updated_at = CURRENT_TIMESTAMP;`);
-      await window.electronAPI.db.run(`UPDATE sessions SET is_active = 1, status = 'active', sync_status = 0, updated_at = CURRENT_TIMESTAMP WHERE id = ?;`, [sid]);
-
-      const chosen = this.sessions.find((s) => s.id === sid);
-      await this.loadSessions();
-      if (window.app?.initActiveSession) await window.app.initActiveSession();
-      app.showToast(`Active session changed to: ${chosen ? chosen.name : sid}`, 'info');
-      window.electronAPI.sync.smartSync('sessions');
-    } catch (e) {
-      app.showToast(`Error switching session: ${e.message}`, 'error');
-    }
+    app.showToast('Procurement seasons are automated calendar years.', 'info');
   }
 
   // --- Tab 3: Security ---
@@ -338,7 +290,7 @@ class SettingsModule {
         }
 
         if (expSub) {
-          expSub.innerHTML = `<span>⏳ ${expInfo.daysLeftText}</span>`;
+          expSub.innerHTML = `<span><i class="fas fa-clock"></i> ${expInfo.daysLeftText}</span>`;
           expSub.style.color = expInfo.status === 'warning' ? '#d97706' : 'var(--accent-green)';
         }
 
@@ -372,7 +324,7 @@ class SettingsModule {
         }
 
         if (expSub) {
-          expSub.innerHTML = `<span>⚠️ ${expInfo.isExpired ? expInfo.daysLeftText : 'Enter activation key below to activate'}</span>`;
+          expSub.innerHTML = `<span><i class="fas fa-exclamation-triangle"></i> ${expInfo.isExpired ? expInfo.daysLeftText : 'Enter activation key below to activate'}</span>`;
           expSub.style.color = '#ef4444';
         }
 
@@ -522,7 +474,7 @@ class SettingsModule {
   // --- Tab 6: OTA Updates ---
   async loadSoftwareInfo() {
     try {
-      let ver = '1.1.0';
+      let ver = '1.1.1';
       if (window.electronAPI?.system?.getAppVersion) {
         ver = await window.electronAPI.system.getAppVersion();
       }

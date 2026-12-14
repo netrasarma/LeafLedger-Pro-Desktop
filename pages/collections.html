@@ -1,4 +1,4 @@
-<section id="view-collections" class="view-page active" style="padding: 24px 32px;">
+<section id="view-collections" class="view-page active">
   
   <!-- Header Row -->
   <header style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; flex-wrap: wrap; gap: 14px;">
@@ -8,9 +8,9 @@
     </div>
 
     <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
-      <!-- ＋ New Entry Primary Action Button -->
+      <!-- New Entry Primary Action Button -->
       <button type="button" class="btn btn-primary btn-sm" style="height: 34px; border-radius: 8px; font-weight: 700; font-size: 12.5px; padding: 0 14px; display: flex; align-items: center; gap: 6px;" onclick="collectionsModule.openNewEntryModal()">
-        <span>＋</span>
+        <i class="fas fa-plus"></i>
         <span>New Entry</span>
       </button>
 
@@ -21,9 +21,9 @@
 
       <!-- Date Stepper Box -->
       <div style="display: flex; align-items: center; background: var(--bg-card); border: 1px solid var(--border-subtle); border-radius: 8px; height: 34px; padding: 0 4px;">
-        <button type="button" class="btn btn-secondary btn-sm" style="border: none; background: transparent; padding: 2px 8px; font-size: 12px;" onclick="collectionsModule.prevDay()">◀</button>
+        <button type="button" class="btn btn-secondary btn-sm" style="border: none; background: transparent; padding: 2px 8px; font-size: 12px;" onclick="collectionsModule.prevDay()"><i class="fas fa-chevron-left"></i></button>
         <input type="date" id="collDateInput" style="background: transparent; border: none; color: var(--accent-emerald); font-weight: 700; font-size: 12.5px; font-family: var(--font-mono); outline: none; padding: 0 4px;" onchange="collectionsModule.loadDayList()">
-        <button type="button" class="btn btn-secondary btn-sm" style="border: none; background: transparent; padding: 2px 8px; font-size: 12px;" onclick="collectionsModule.nextDay()">▶</button>
+        <button type="button" class="btn btn-secondary btn-sm" style="border: none; background: transparent; padding: 2px 8px; font-size: 12px;" onclick="collectionsModule.nextDay()"><i class="fas fa-chevron-right"></i></button>
       </div>
     </div>
   </header>
@@ -32,7 +32,7 @@
   <div class="collections-kpi-grid">
     
     <div class="stat-card" style="background: var(--bg-card); border-radius: 16px; padding: 18px 20px; border: 1px solid var(--border-subtle); display: flex; align-items: center; gap: 16px;">
-      <div style="width: 44px; height: 44px; border-radius: 12px; background: rgba(111, 207, 151, 0.15); display: flex; align-items: center; justify-content: center; font-size: 20px;">⚖️</div>
+      <div style="width: 44px; height: 44px; border-radius: 12px; background: rgba(111, 207, 151, 0.15); display: flex; align-items: center; justify-content: center; font-size: 20px; color: var(--accent-emerald-light);"><i class="fas fa-balance-scale"></i></div>
       <div>
         <div style="font-size: 12px; font-weight: 700; color: var(--text-secondary);">Gross Weight</div>
         <div id="collStatGross" style="font-size: 22px; font-weight: 800; color: var(--accent-emerald-light);">0.00 kg</div>
@@ -40,7 +40,7 @@
     </div>
 
     <div class="stat-card" style="background: var(--bg-card); border-radius: 16px; padding: 18px 20px; border: 1px solid var(--border-subtle); display: flex; align-items: center; gap: 16px;">
-      <div style="width: 44px; height: 44px; border-radius: 12px; background: rgba(76, 175, 80, 0.15); display: flex; align-items: center; justify-content: center; font-size: 20px;">🍃</div>
+      <div style="width: 44px; height: 44px; border-radius: 12px; background: rgba(76, 175, 80, 0.15); display: flex; align-items: center; justify-content: center; font-size: 20px; color: #4caf50;"><i class="fas fa-leaf"></i></div>
       <div>
         <div style="font-size: 12px; font-weight: 700; color: var(--text-secondary);">Net Weight</div>
         <div id="collStatNet" style="font-size: 22px; font-weight: 800; color: #4caf50;">0.00 kg</div>
@@ -48,15 +48,15 @@
     </div>
 
     <div class="stat-card" style="background: var(--bg-card); border-radius: 16px; padding: 18px 20px; border: 1px solid var(--border-subtle); display: flex; align-items: center; gap: 16px;">
-      <div style="width: 44px; height: 44px; border-radius: 12px; background: rgba(245, 158, 11, 0.15); display: flex; align-items: center; justify-content: center; font-size: 20px;">💰</div>
+      <div style="width: 44px; height: 44px; border-radius: 12px; background: rgba(245, 158, 11, 0.15); display: flex; align-items: center; justify-content: center; font-size: 20px; color: #ff9800;"><i class="fas fa-hand-holding-usd"></i></div>
       <div>
         <div style="font-size: 12px; font-weight: 700; color: var(--text-secondary);">Total Payout</div>
-        <div id="collStatPayout" style="font-size: 22px; font-weight: 800; color: #ff9800;">Rs. 0</div>
+        <div id="collStatPayout" style="font-size: 22px; font-weight: 800; color: #ff9800;">₹ 0</div>
       </div>
     </div>
 
     <div class="stat-card" style="background: var(--bg-card); border-radius: 16px; padding: 18px 20px; border: 1px solid var(--border-subtle); display: flex; align-items: center; gap: 16px;">
-      <div style="width: 44px; height: 44px; border-radius: 12px; background: rgba(0, 150, 136, 0.15); display: flex; align-items: center; justify-content: center; font-size: 20px;">🏭</div>
+      <div style="width: 44px; height: 44px; border-radius: 12px; background: rgba(0, 150, 136, 0.15); display: flex; align-items: center; justify-content: center; font-size: 20px; color: #009688;"><i class="fas fa-industry"></i></div>
       <div>
         <div style="font-size: 12px; font-weight: 700; color: var(--text-secondary);">Factory Weight</div>
         <div id="collStatFactory" style="font-size: 22px; font-weight: 800; color: #009688;">0.00 kg</div>
@@ -78,45 +78,57 @@
       <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
         <!-- Search Owner -->
         <div style="position: relative; display: flex; align-items: center;">
-          <span style="position: absolute; left: 10px; font-size: 12px; color: var(--text-muted);">🔍</span>
+          <i class="fas fa-search" style="position: absolute; left: 10px; font-size: 12px; color: var(--text-muted);"></i>
           <input type="text" id="collSearchInput" class="form-input" placeholder="Search owner..." style="padding-left: 28px; width: 190px; height: 36px; font-size: 12px; border-radius: 8px;" oninput="collectionsModule.applyFilter()">
         </div>
 
         <!-- Collector Filter -->
         <div style="display: flex; align-items: center; gap: 6px;">
           <span style="font-size: 12px; font-weight: 600; color: var(--text-secondary);">Collector:</span>
-          <select id="collCollectorFilter" class="form-select" style="width: 150px; height: 36px; padding: 4px 10px; font-size: 12px; border-radius: 8px;" onchange="collectionsModule.applyFilter()">
+          <select id="collCollectorFilter" class="form-select" style="width: 150px; height: 36px; padding: 0 24px 0 10px; font-size: 12.5px; border-radius: 8px; line-height: normal;" onchange="collectionsModule.applyFilter()">
             <option value="ALL">All Collectors</option>
           </select>
         </div>
 
         <!-- Full View Button -->
         <button type="button" class="btn btn-secondary btn-sm" style="font-size: 12px; font-weight: 700; height: 36px; border-radius: 8px; padding: 0 12px;" onclick="collectionsModule.openFullScreenView()">
-          ⛶ Full Log
+          <i class="fas fa-expand" style="margin-right: 5px;"></i> Full Log
         </button>
 
         <!-- Add Entry Button -->
         <button type="button" class="btn btn-primary btn-sm" style="font-size: 12px; font-weight: 700; height: 36px; border-radius: 8px; padding: 0 14px;" onclick="collectionsModule.openNewEntryModal()">
-          ＋ Add Entry
+          <i class="fas fa-plus" style="margin-right: 5px;"></i> Add Entry
         </button>
       </div>
     </div>
 
     <!-- Full Width Table Container -->
-    <div style="flex: 1; overflow-x: auto; border: 1px solid var(--border-subtle); border-radius: 12px;">
-      <table class="data-table" style="width: 100%; border-collapse: collapse;">
+    <div class="table-container" style="flex: 1; overflow-x: auto; border: 1px solid var(--border-subtle); border-radius: 12px;">
+      <table class="data-table" style="width: 100%; min-width: 1080px; table-layout: fixed; border-collapse: collapse;">
+        <colgroup>
+          <col style="width: 7%;">
+          <col style="width: 16%;">
+          <col style="width: 11%;">
+          <col style="width: 7%;">
+          <col style="width: 5%;">
+          <col style="width: 7%;">
+          <col style="width: 6%;">
+          <col style="width: 9%;">
+          <col style="width: 17%;">
+          <col style="width: 15%;">
+        </colgroup>
         <thead>
           <tr>
-            <th style="width: 85px;">Time</th>
-            <th>Garden Owner</th>
-            <th style="width: 140px;">Leaf Quality</th>
+            <th style="text-align: left;">Time</th>
+            <th style="text-align: left;">Garden Owner</th>
+            <th style="text-align: left;">Leaf Quality</th>
             <th style="text-align: right;">Gross (kg)</th>
             <th style="text-align: right;">Ded %</th>
             <th style="text-align: right;">Net (kg)</th>
             <th style="text-align: right;">Rate (₹)</th>
             <th style="text-align: right;">Total Amount</th>
-            <th>Collector</th>
-            <th style="text-align: center; width: 140px;">Actions</th>
+            <th style="text-align: left;">Collector</th>
+            <th style="text-align: right; padding-right: 14px;">Actions</th>
           </tr>
         </thead>
         <tbody id="collTableBody">
@@ -136,15 +148,15 @@
     <div class="modal-box" style="width: 860px; max-width: 95vw; max-height: 90vh; display: flex; flex-direction: column; padding: 0; overflow: hidden;">
       <div class="modal-header" style="padding: 16px 24px; border-bottom: 1px solid var(--border-subtle); flex-shrink: 0;">
         <div style="display: flex; align-items: center; gap: 10px;">
-          <div style="width: 32px; height: 32px; border-radius: 8px; background: rgba(16, 185, 129, 0.15); display: flex; align-items: center; justify-content: center; font-size: 16px;">
-            🌿
+          <div style="width: 32px; height: 32px; border-radius: 8px; background: rgba(16, 185, 129, 0.15); display: flex; align-items: center; justify-content: center; font-size: 16px; color: var(--accent-emerald);">
+            <i class="fas fa-leaf"></i>
           </div>
           <div>
             <h3 class="modal-title" id="collModalTitle" style="margin: 0; font-size: 17px; font-weight: 800;">Add Collection Entry</h3>
             <p style="margin: 2px 0 0 0; font-size: 11px; color: var(--text-muted);">Record daily garden leaf collection, deductions & payouts</p>
           </div>
         </div>
-        <button type="button" class="modal-close-btn" onclick="collectionsModule.closeEntryModal()">✕</button>
+        <button type="button" class="modal-close-btn" onclick="collectionsModule.closeEntryModal()"><i class="fas fa-times"></i></button>
       </div>
       
       <div class="modal-body" style="padding: 20px 24px; overflow-y: auto; flex: 1;">
@@ -176,7 +188,7 @@
               <div class="form-group" style="margin-bottom: 0;">
                 <label class="form-label" style="font-size: 11px;">Gross Weight (kg) <span class="req">*</span></label>
                 <div style="position: relative; display: flex; align-items: center;">
-                  <span style="position: absolute; left: 12px; font-size: 15px; color: var(--accent-emerald-light);">⚖️</span>
+                  <i class="fas fa-weight-hanging" style="position: absolute; left: 12px; font-size: 14px; color: var(--accent-emerald-light);"></i>
                   <input type="number" step="0.01" id="collGrossInput" class="form-input mono" placeholder="0.00" style="padding-left: 38px; font-size: 16px; height: 42px;" oninput="collectionsModule.updateCalc()">
                 </div>
               </div>
@@ -186,7 +198,7 @@
                 <div class="form-group" style="min-width: 0; margin-bottom: 0;">
                   <label class="form-label" style="font-size: 11px;">Bag Deduc (%)</label>
                   <div style="position: relative; display: flex; align-items: center;">
-                    <span style="position: absolute; left: 10px; font-size: 13px; color: var(--accent-amber);">👜</span>
+                    <i class="fas fa-percent" style="position: absolute; left: 10px; font-size: 12px; color: var(--accent-amber);"></i>
                     <input type="number" step="0.1" id="collDeducInput" class="form-input mono" value="0" style="padding-left: 30px; height: 38px;" oninput="collectionsModule.updateCalc()">
                   </div>
                   <div id="collCalcNetLabel" style="font-size: 11px; font-weight: 700; color: #ef4444; margin-top: 3px;">Net: 0 kg</div>
@@ -195,10 +207,10 @@
                 <div class="form-group" style="min-width: 0; margin-bottom: 0;">
                   <label class="form-label" style="font-size: 11px;">Rate per kg (₹)</label>
                   <div style="position: relative; display: flex; align-items: center;">
-                    <span style="position: absolute; left: 10px; font-size: 13px; color: var(--accent-amber);">💰</span>
+                    <i class="fas fa-rupee-sign" style="position: absolute; left: 10px; font-size: 12px; color: var(--accent-amber);"></i>
                     <input type="number" step="0.01" id="collRateInput" class="form-input mono" value="0" placeholder="0.00" style="padding-left: 30px; height: 38px;" oninput="collectionsModule.updateCalc()">
                   </div>
-                  <div id="collCalcAmountLabel" style="font-size: 11px; font-weight: 700; color: #16a34a; margin-top: 3px;">Total: Rs. 0</div>
+                  <div id="collCalcAmountLabel" style="font-size: 11px; font-weight: 700; color: #16a34a; margin-top: 3px;">Total: ₹ 0</div>
                 </div>
               </div>
 
@@ -206,14 +218,14 @@
               <div class="form-group" style="margin-bottom: 0; background: var(--bg-input); padding: 10px 12px; border-radius: 10px; border: 1px solid var(--border-subtle);">
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
                   <label class="form-label" style="font-size: 11px; margin-bottom: 0; font-weight: 700;">Payment Settlement Type</label>
-                  <span id="collCashLockBadge" style="display: none; font-size: 10px; font-weight: 700; color: #10b981; background: rgba(16, 185, 129, 0.12); padding: 2px 8px; border-radius: 999px; border: 1px solid rgba(16, 185, 129, 0.3);">🔒 Rate & Ded Protected</span>
+                  <span id="collCashLockBadge" style="display: none; font-size: 10px; font-weight: 700; color: #10b981; background: rgba(16, 185, 129, 0.12); padding: 2px 8px; border-radius: 999px; border: 1px solid rgba(16, 185, 129, 0.3);"><i class="fas fa-lock" style="margin-right: 4px;"></i> Rate & Ded Protected</span>
                 </div>
                 <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
                   <button type="button" id="collPaymentLedgerBtn" class="btn btn-sm" style="height: 36px; font-size: 11.5px; font-weight: 700; border-radius: 8px; display: flex; align-items: center; justify-content: center; gap: 6px; background: rgba(16, 185, 129, 0.12); border: 1.5px solid var(--accent-emerald); color: var(--accent-emerald);" onclick="collectionsModule.setPaymentType('ledger')">
-                    <span>📅 Monthly Ledger</span>
+                    <i class="fas fa-calendar-alt"></i> <span>Monthly Ledger</span>
                   </button>
                   <button type="button" id="collPaymentCashBtn" class="btn btn-sm" style="height: 36px; font-size: 11.5px; font-weight: 700; border-radius: 8px; display: flex; align-items: center; justify-content: center; gap: 6px; background: var(--bg-card); border: 1px solid var(--border-subtle); color: var(--text-secondary);" onclick="collectionsModule.setPaymentType('cash')">
-                    <span>💵 Spot Cash Paid</span>
+                    <i class="fas fa-money-bill-wave"></i> <span>Spot Cash Paid</span>
                   </button>
                 </div>
                 <input type="hidden" id="collPaymentTypeInput" value="ledger">
@@ -273,9 +285,9 @@
                 </div>
                 <div style="display: flex; justify-content: space-between; align-items: baseline;">
                   <span style="font-size: 12px; color: var(--text-secondary);">Estimated Total:</span>
-                  <span id="collModalSummaryAmt" style="font-size: 20px; font-weight: 900; color: #10b981; font-family: var(--font-mono);">₹0</span>
+                  <span id="collModalSummaryAmt" style="font-size: 20px; font-weight: 900; color: #10b981; font-family: var(--font-mono);">₹ 0</span>
                 </div>
-                <div id="collModalSummaryBadge" style="display: none;">0 kg • ₹0</div>
+                <div id="collModalSummaryBadge" style="display: none;">0 kg • ₹ 0</div>
               </div>
 
               <!-- Owner Recent History -->
@@ -302,7 +314,7 @@
         <div style="display: flex; gap: 8px;">
           <button type="button" class="btn btn-secondary" style="font-size: 12px;" onclick="collectionsModule.clearForm()">Clear</button>
           <button type="button" id="collSaveBtn" class="btn btn-primary" style="height: 38px; border-radius: 10px; font-weight: 700; padding: 0 22px; font-size: 13px;" onclick="collectionsModule.saveEntry()">
-            💾 Save Entry
+            <i class="fas fa-save" style="margin-right: 5px;"></i> Save Entry
           </button>
         </div>
       </div>
@@ -314,22 +326,34 @@
     <div class="modal-box" style="width: 960px; max-width: 95vw;">
       <div class="modal-header">
         <h3 class="modal-title" id="fullLogModalTitle">Daily Collections Log</h3>
-        <button class="modal-close-btn" onclick="app.closeModal('modalFullScreenLog')">✕</button>
+        <button class="modal-close-btn" onclick="app.closeModal('modalFullScreenLog')"><i class="fas fa-times"></i></button>
       </div>
       <div class="modal-body" style="max-height: 65vh; overflow-y: auto;">
-        <table class="data-table" id="fullLogTable">
+        <table class="data-table" id="fullLogTable" style="width: 100%; min-width: 780px; table-layout: fixed;">
+          <colgroup>
+            <col style="width: 8%;">
+            <col style="width: 17%;">
+            <col style="width: 13%;">
+            <col style="width: 9%;">
+            <col style="width: 7%;">
+            <col style="width: 9%;">
+            <col style="width: 8%;">
+            <col style="width: 11%;">
+            <col style="width: 9%;">
+            <col style="width: 9%;">
+          </colgroup>
           <thead>
             <tr>
-              <th>Time</th>
-              <th>Owner Name</th>
-              <th>Leaf Quality</th>
-              <th>Gross (kg)</th>
-              <th>Ded %</th>
-              <th>Net (kg)</th>
-              <th>Rate (₹)</th>
-              <th>Amount (₹)</th>
-              <th>Collector</th>
-              <th>Receipt</th>
+              <th style="text-align: left;">Time</th>
+              <th style="text-align: left;">Owner Name</th>
+              <th style="text-align: left;">Leaf Quality</th>
+              <th style="text-align: right;">Gross (kg)</th>
+              <th style="text-align: right;">Ded %</th>
+              <th style="text-align: right;">Net (kg)</th>
+              <th style="text-align: right;">Rate (₹)</th>
+              <th style="text-align: right;">Amount (₹)</th>
+              <th style="text-align: left;">Collector</th>
+              <th style="text-align: right;">Receipt</th>
             </tr>
           </thead>
           <tbody id="fullLogTableBody"></tbody>
@@ -345,32 +369,32 @@
     <div class="modal-box" style="width: 820px; max-width: 96vw; max-height: 92vh; display: flex; flex-direction: column;">
       <div class="modal-header" style="flex-shrink: 0;">
         <div style="display: flex; align-items: center; gap: 16px;">
-          <h3 class="modal-title">🖨️ Print Preview</h3>
+          <h3 class="modal-title"><i class="fas fa-print" style="margin-right: 6px;"></i> Print Preview</h3>
           <!-- Paper Format Selector -->
           <div style="display: flex; align-items: center; background: var(--bg-input); border-radius: 8px; padding: 3px; gap: 3px;" id="printFormatTabs">
             <button type="button" class="btn btn-sm print-fmt-btn active" data-fmt="thermal58"
               onclick="collectionsModule.setPrintFormat('thermal58', this)"
               style="font-size: 11px; font-weight: 700; border-radius: 6px;">
-              🧾 58mm
+              <i class="fas fa-receipt" style="margin-right: 4px;"></i> 58mm
             </button>
             <button type="button" class="btn btn-sm print-fmt-btn" data-fmt="thermal80"
               onclick="collectionsModule.setPrintFormat('thermal80', this)"
               style="font-size: 11px; font-weight: 700; border-radius: 6px;">
-              🧾 80mm
+              <i class="fas fa-receipt" style="margin-right: 4px;"></i> 80mm
             </button>
             <button type="button" class="btn btn-sm print-fmt-btn" data-fmt="a5"
               onclick="collectionsModule.setPrintFormat('a5', this)"
               style="font-size: 11px; font-weight: 700; border-radius: 6px;">
-              📄 A5
+              <i class="fas fa-file-alt" style="margin-right: 4px;"></i> A5
             </button>
             <button type="button" class="btn btn-sm print-fmt-btn" data-fmt="a4"
               onclick="collectionsModule.setPrintFormat('a4', this)"
               style="font-size: 11px; font-weight: 700; border-radius: 6px;">
-              📋 A4
+              <i class="fas fa-file-invoice" style="margin-right: 4px;"></i> A4
             </button>
           </div>
         </div>
-        <button class="modal-close-btn" onclick="app.closeModal('modalPrintPreview')">✕</button>
+        <button class="modal-close-btn" onclick="app.closeModal('modalPrintPreview')"><i class="fas fa-times"></i></button>
       </div>
 
       <!-- Preview Pane -->
@@ -388,7 +412,7 @@
         <div style="display: flex; gap: 10px;">
           <button class="btn btn-secondary" onclick="app.closeModal('modalPrintPreview')">Cancel</button>
           <button type="button" id="printPreviewConfirmBtn" class="btn btn-primary" style="min-width: 130px; justify-content: center; font-size: 14px; font-weight: 700;" onclick="collectionsModule.confirmPrint()">
-            🖨️ &nbsp;Print Now
+            <i class="fas fa-print" style="margin-right: 5px;"></i> Print Now
           </button>
         </div>
       </div>

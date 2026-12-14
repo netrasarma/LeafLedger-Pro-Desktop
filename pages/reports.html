@@ -4,7 +4,7 @@
   <header style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 18px; flex-wrap: wrap; gap: 14px;">
     <div>
       <h1 style="font-size: 26px; font-weight: 800; color: var(--text-primary); margin: 0; display: flex; align-items: center; gap: 10px;">
-        <span>📈</span> Executive Analytics & Intelligence
+        <span><i class="fas fa-chart-line"></i></span> Executive Analytics & Intelligence
       </h1>
       <p style="margin: 4px 0 0 0; font-size: 13px; color: var(--text-secondary);">
         Commercial performance, green leaf transit audits, spread economics, and grower intelligence
@@ -14,13 +14,13 @@
     <!-- Actions: Refresh, Export PDF, Export CSV -->
     <div style="display: flex; align-items: center; gap: 10px;">
       <button type="button" class="btn btn-primary btn-sm" style="height: 38px; font-weight: 700; padding: 0 16px; display: inline-flex; align-items: center; gap: 6px;" onclick="reportsModule.generateReport()">
-        🔄 Refresh
+        <i class="fas fa-sync-alt"></i> Refresh
       </button>
       <button type="button" class="btn btn-secondary btn-sm" style="height: 38px; font-weight: 700; padding: 0 16px; display: inline-flex; align-items: center; gap: 6px;" onclick="reportsModule.exportCSV()">
-        📥 Export CSV
+        <i class="fas fa-file-csv"></i> Export CSV
       </button>
       <button type="button" class="btn btn-secondary btn-sm" style="height: 38px; font-weight: 700; padding: 0 16px; display: inline-flex; align-items: center; gap: 6px;" onclick="reportsModule.exportPDF()">
-        📄 Print / PDF
+        <i class="fas fa-print"></i> Print / PDF
       </button>
     </div>
   </header>
@@ -28,22 +28,22 @@
   <!-- Tab Selector Bar -->
   <div style="display: flex; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; border-bottom: 1px solid var(--border-subtle); padding-bottom: 12px;">
     <button type="button" id="repTabPulse" class="btn btn-primary btn-sm" style="font-weight: 700; height: 38px; border-radius: 9px; padding: 0 16px;" onclick="reportsModule.switchTab('pulse')">
-      📊 Business Pulse & Spread
+      <i class="fas fa-chart-bar"></i> Business Pulse & Spread
     </button>
     <button type="button" id="repTabRecon" class="btn btn-secondary btn-sm" style="font-weight: 700; height: 38px; border-radius: 9px; padding: 0 16px;" onclick="reportsModule.switchTab('comparison')">
-      ⚖️ Transit Shortage Audit
+      <i class="fas fa-balance-scale"></i> Transit Shortage Audit
     </button>
     <button type="button" id="repTabFinance" class="btn btn-secondary btn-sm" style="font-weight: 700; height: 38px; border-radius: 9px; padding: 0 16px;" onclick="reportsModule.switchTab('finance')">
-      💰 P&L Statement
+      <i class="fas fa-file-invoice-dollar"></i> P&L Statement
     </button>
     <button type="button" id="repTabGrower" class="btn btn-secondary btn-sm" style="font-weight: 700; height: 38px; border-radius: 9px; padding: 0 16px;" onclick="reportsModule.switchTab('grower')">
-      👥 Grower Intelligence & Risk
+      <i class="fas fa-users"></i> Grower Intelligence & Risk
     </button>
     <button type="button" id="repTabFactory" class="btn btn-secondary btn-sm" style="font-weight: 700; height: 38px; border-radius: 9px; padding: 0 16px;" onclick="reportsModule.switchTab('factory')">
-      🏭 Factory Scorecard
+      <i class="fas fa-industry"></i> Factory Scorecard
     </button>
     <button type="button" id="repTabExpenses" class="btn btn-secondary btn-sm" style="font-weight: 700; height: 38px; border-radius: 9px; padding: 0 16px;" onclick="reportsModule.switchTab('expenses')">
-      🧾 Operational Expenses
+      <i class="fas fa-receipt"></i> Operational Expenses
     </button>
   </div>
 
@@ -69,7 +69,7 @@
       <!-- Month/Year Container -->
       <div id="repMonthContainer" style="display: flex; align-items: center; gap: 8px;">
         <span style="font-size: 12px; font-weight: 600; color: var(--text-secondary);">Period:</span>
-        <select id="repMonthSelect" class="form-select" style="width: 130px; height: 34px; font-size: 12px;" onchange="reportsModule.onFilterChange()">
+        <select id="repMonthSelect" class="form-select" style="width: 135px; height: 36px; padding: 0 24px 0 10px; font-size: 13px; line-height: normal;" onchange="reportsModule.onFilterChange()">
           <option value="ALL">All Months</option>
           <option value="1">January</option>
           <option value="2">February</option>
@@ -84,13 +84,13 @@
           <option value="11">November</option>
           <option value="12">December</option>
         </select>
-        <input type="number" id="repYearInput" class="form-input mono year-input" style="width: 90px; min-width: 86px; height: 34px; font-size: 13px; text-align: center;" value="2026" onchange="reportsModule.onFilterChange()">
+        <input type="number" id="repYearInput" class="form-input mono year-input" style="width: 90px; min-width: 86px; height: 36px; padding: 4px 10px; font-size: 13px; text-align: center; line-height: 1.4;" value="2026" onchange="reportsModule.onFilterChange()">
       </div>
 
       <!-- Owner Filter (Shown for grower analysis) -->
       <div id="repOwnerContainer" style="display: none; align-items: center; gap: 8px;">
         <span style="font-size: 12px; font-weight: 600; color: var(--text-secondary);">Grower:</span>
-        <select id="repOwnerSelect" class="form-select" style="width: 180px; height: 34px; font-size: 12px;" onchange="reportsModule.onFilterChange()">
+        <select id="repOwnerSelect" class="form-select" style="width: 180px; height: 36px; padding: 0 24px 0 10px; font-size: 13px; line-height: normal;" onchange="reportsModule.onFilterChange()">
           <option value="ALL">All Growers</option>
         </select>
       </div>
@@ -98,7 +98,7 @@
       <!-- Factory Filter (Shown for comparison/factory scorecard) -->
       <div id="repFactoryContainer" style="display: none; align-items: center; gap: 8px;">
         <span style="font-size: 12px; font-weight: 600; color: var(--text-secondary);">Factory:</span>
-        <select id="repFactorySelect" class="form-select" style="width: 180px; height: 34px; font-size: 12px;" onchange="reportsModule.onFilterChange()">
+        <select id="repFactorySelect" class="form-select" style="width: 180px; height: 36px; padding: 0 24px 0 10px; font-size: 13px; line-height: normal;" onchange="reportsModule.onFilterChange()">
           <option value="ALL">All Factories</option>
         </select>
       </div>

@@ -109,7 +109,7 @@ const collectionsModule = {
     if (owner) {
       const phone = owner.phone || 'No mobile';
       const addr = owner.address || owner.village || 'No address';
-      if (infoLbl) infoLbl.innerText = `📍 ${addr}  •  📞 ${phone}`;
+      if (infoLbl) infoLbl.innerText = `${addr}  •  ${phone}`;
 
       const dedInput = document.getElementById('collDeducInput');
       if (dedInput && !this.editingId) {
@@ -146,10 +146,10 @@ const collectionsModule = {
     const sumAmt = document.getElementById('collModalSummaryAmt');
 
     if (netLbl) netLbl.innerText = `Net: ${net} kg`;
-    if (amtLbl) amtLbl.innerText = `Total: Rs. ${total.toLocaleString('en-IN')}`;
-    if (sumBadge) sumBadge.innerText = `${net} kg • ₹${total.toLocaleString('en-IN')}`;
+    if (amtLbl) amtLbl.innerText = `Total: ₹ ${total.toLocaleString('en-IN')}`;
+    if (sumBadge) sumBadge.innerText = `${net} kg • ₹ ${total.toLocaleString('en-IN')}`;
     if (sumNet) sumNet.innerText = `${net} KG`;
-    if (sumAmt) sumAmt.innerText = `₹${total.toLocaleString('en-IN')}`;
+    if (sumAmt) sumAmt.innerText = `₹ ${total.toLocaleString('en-IN')}`;
   },
 
   toggleDeductionChip(btn) {
@@ -161,7 +161,7 @@ const collectionsModule = {
     const title = document.getElementById('collModalTitle');
     const saveBtn = document.getElementById('collSaveBtn');
     if (title) title.innerText = 'Add Collection Entry';
-    if (saveBtn) saveBtn.innerHTML = '💾 Save Entry';
+    if (saveBtn) saveBtn.innerHTML = '<i class="fas fa-save" style="margin-right: 5px;"></i> Save Entry';
 
     this.clearForm();
     const modalDateIn = document.getElementById('collModalDateInput');
@@ -219,7 +219,7 @@ const collectionsModule = {
 
       if (sGross) sGross.innerText = `${Math.round(gross)} kg`;
       if (sNet) sNet.innerText = `${Math.round(net)} kg`;
-      if (sPayout) sPayout.innerText = `Rs. ${Math.round(payout).toLocaleString('en-IN')}`;
+      if (sPayout) sPayout.innerText = `₹ ${Math.round(payout).toLocaleString('en-IN')}`;
 
       // Factory weight on this date
       const factRes = await window.electronAPI.db.getOne(
@@ -344,34 +344,35 @@ const collectionsModule = {
           <td class="mono" style="text-align: right; font-weight: 600;">${gross} kg</td>
           <td class="mono" style="text-align: right; color: #ef4444;">${ded}%</td>
           <td class="mono font-bold" style="text-align: right; color: var(--accent-emerald-light); font-size: 14px;">${net} kg</td>
-          <td class="mono" style="text-align: right; color: var(--accent-amber);">₹${rate}</td>
+          <td class="mono" style="text-align: right; color: var(--accent-amber);">₹ ${rate}</td>
           <td style="text-align: right; vertical-align: middle;">
             <div style="display: flex; flex-direction: column; align-items: flex-end; justify-content: center; gap: 2px;">
               <span class="mono font-bold" style="color: #10b981; font-size: 14px; letter-spacing: -0.2px;">
-                ₹${amount.toLocaleString('en-IN')}
+                ₹ ${amount.toLocaleString('en-IN')}
               </span>
               ${(Number(row.is_cash_paid) === 1 || Number(row.rate_locked) === 1 || (row.meta && (typeof row.meta === 'string' ? row.meta.includes('"is_cash_paid":1') : row.meta.is_cash_paid))) ? `
-                <span class="badge badge-emerald" style="display: inline-flex; align-items: center; gap: 3px; white-space: nowrap; font-size: 10px; font-weight: 700; padding: 1.5px 7px; border-radius: 4px; line-height: 1.2; font-family: var(--font-sans, -apple-system, sans-serif); letter-spacing: 0.2px;">
-                  <span>💵</span><span>Spot Cash</span>
+                <span class="badge badge-emerald" style="display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; font-size: 10px; font-weight: 700; padding: 1.5px 7px; border-radius: 4px; line-height: 1.2; font-family: var(--font-sans, -apple-system, sans-serif); letter-spacing: 0.2px;">
+                  <i class="fas fa-money-bill-wave" style="font-size: 9px;"></i><span>Spot Cash</span>
                 </span>
               ` : ''}
             </div>
           </td>
           <td>
-            <span class="badge" style="background: rgba(255,255,255,0.06); border: 1px solid var(--border-subtle); color: var(--text-secondary); font-size: 11px; border-radius: 6px;">
-              ${staff}
+            <span class="badge" style="background: rgba(255,255,255,0.06); border: 1px solid var(--border-subtle); color: var(--text-secondary); font-size: 11.5px; border-radius: 6px; white-space: nowrap; padding: 3px 10px; display: inline-flex; align-items: center; gap: 6px; max-width: 100%;">
+              <i class="fas fa-user-circle" style="font-size: 11px; color: var(--accent-emerald);"></i>
+              <span style="overflow: hidden; text-overflow: ellipsis;">${staff}</span>
             </span>
           </td>
-          <td style="text-align: center;">
-            <div style="display: inline-flex; align-items: center; gap: 6px;">
+          <td style="text-align: right; padding-right: 14px;">
+            <div style="display: inline-flex; align-items: center; justify-content: flex-end; gap: 6px;">
               <button type="button" class="btn btn-secondary btn-sm" style="padding: 3px 8px; font-size: 12px;" title="Edit" onclick="collectionsModule.editEntry('${row.id}')">
-                ✏️
+                <i class="fas fa-pencil-alt"></i>
               </button>
               <button type="button" class="btn btn-secondary btn-sm" style="padding: 3px 8px; font-size: 12px;" title="Print Receipt" onclick="collectionsModule.printReceipt('${row.id}')">
-                🖨️
+                <i class="fas fa-print"></i>
               </button>
               <button type="button" class="btn btn-secondary btn-sm" style="padding: 3px 8px; font-size: 12px; color: #ef4444;" title="Delete" onclick="collectionsModule.deleteEntry('${row.id}')">
-                🗑️
+                <i class="fas fa-trash-alt"></i>
               </button>
             </div>
           </td>
@@ -412,8 +413,8 @@ const collectionsModule = {
                 <td style="padding: 4px 0;">${r.date}</td>
                 <td>${Math.round(r.gross_weight_kg)}kg</td>
                 <td style="color: var(--accent-emerald);">${Math.round(r.net_weight_kg)}kg</td>
-                <td>₹${r.rate_per_kg}</td>
-                <td style="text-align: right; color: var(--accent-amber); font-weight: 600;">₹${Math.round(r.amount)}</td>
+                <td>₹ ${r.rate_per_kg}</td>
+                <td style="text-align: right; color: var(--accent-amber); font-weight: 600;">₹ ${Math.round(r.amount)}</td>
               </tr>
             `).join('')}
           </tbody>
@@ -483,11 +484,10 @@ const collectionsModule = {
         const id = (window.crypto && window.crypto.randomUUID) ? window.crypto.randomUUID() : ('col_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7));
         const syncId = id;
         const currentUid = (await window.electronAPI.auth.getCurrentUser())?.id || '';
-        const sid = app.getSessionIdForDate(entryDate);
         await window.electronAPI.db.run(`
-          INSERT INTO daily_collections (id, app_user_id, owner_id, session_id, date, gross_weight_kg, bag_weight_kg, net_weight_kg, rate_per_kg, amount, collector_name, notes, is_cash_paid, rate_locked, sync_id, sync_status, updated_at)
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, CURRENT_TIMESTAMP)
-        `, [id, currentUid, ownerId, sid, entryDate, gross, ded, net, rate, amount, staff, finalNotes, isCashPaid, rateLocked, syncId]);
+          INSERT INTO daily_collections (id, app_user_id, owner_id, date, gross_weight_kg, bag_weight_kg, net_weight_kg, rate_per_kg, amount, collector_name, notes, is_cash_paid, rate_locked, sync_id, sync_status, updated_at)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, CURRENT_TIMESTAMP)
+        `, [id, currentUid, ownerId, entryDate, gross, ded, net, rate, amount, staff, finalNotes, isCashPaid, rateLocked, syncId]);
 
         app.showToast('Collection entry saved!', 'success');
       }
@@ -515,7 +515,7 @@ const collectionsModule = {
     const saveBtn = document.getElementById('collSaveBtn');
 
     if (title) title.innerText = 'Edit Collection Entry';
-    if (saveBtn) saveBtn.innerHTML = '💾 Update Entry';
+    if (saveBtn) saveBtn.innerHTML = '<i class="fas fa-save" style="margin-right: 5px;"></i> Update Entry';
 
     const modalDateIn = document.getElementById('collModalDateInput');
     const ownerSelect = document.getElementById('collOwnerSelect');
@@ -616,7 +616,7 @@ const collectionsModule = {
       }
       if (badge) badge.style.display = 'inline-block';
       if (note) {
-        note.innerHTML = '💵 <b>Spot Cash Paid:</b> Immediate payment. This rate and deduction percentage are locked and protected from bulk monthly rate changes.';
+        note.innerHTML = '<i class="fas fa-money-bill-wave" style="margin-right: 4px;"></i> <b>Spot Cash Paid:</b> Immediate payment. This rate and deduction percentage are locked and protected from bulk monthly rate changes.';
         note.style.color = 'var(--accent-emerald)';
       }
     } else {
@@ -632,7 +632,7 @@ const collectionsModule = {
       }
       if (badge) badge.style.display = 'none';
       if (note) {
-        note.innerHTML = '📅 <b>Monthly Ledger:</b> Standard collection. Settled at month-end based on the monthly declared rate.';
+        note.innerHTML = '<i class="fas fa-calendar-alt" style="margin-right: 4px;"></i> <b>Monthly Ledger:</b> Standard collection. Settled at month-end based on the monthly declared rate.';
         note.style.color = 'var(--text-muted)';
       }
     }
@@ -711,14 +711,14 @@ const collectionsModule = {
                   ${dedBadges || '<span style="color: var(--text-muted); font-size: 11px;">Standard</span>'}
                 </div>
               </td>
-              <td class="mono">${Math.round(row.gross_weight_kg)} kg</td>
-              <td class="mono" style="color: #ef4444;">${Math.round(row.bag_weight_kg)}%</td>
-              <td class="mono" style="color: var(--accent-emerald); font-weight: 700;">${Math.round(row.net_weight_kg)} kg</td>
-              <td class="mono">₹${row.rate_per_kg}</td>
-              <td class="mono" style="color: var(--accent-amber); font-weight: 700;">₹${Math.round(row.amount).toLocaleString('en-IN')}</td>
+              <td class="mono" style="text-align: right;">${Math.round(row.gross_weight_kg)} kg</td>
+              <td class="mono" style="color: #ef4444; text-align: right;">${Math.round(row.bag_weight_kg)}%</td>
+              <td class="mono" style="color: var(--accent-emerald); font-weight: 700; text-align: right;">${Math.round(row.net_weight_kg)} kg</td>
+              <td class="mono" style="text-align: right;">₹ ${row.rate_per_kg}</td>
+              <td class="mono" style="color: var(--accent-amber); font-weight: 700; text-align: right;">₹ ${Math.round(row.amount).toLocaleString('en-IN')}</td>
               <td>${row.collector_name || 'Agent-Computer'}</td>
-              <td>
-                <button type="button" class="btn btn-secondary btn-sm" onclick="collectionsModule.printReceipt('${row.id}')">🖨️ Print</button>
+              <td style="text-align: right;">
+                <button type="button" class="btn btn-secondary btn-sm" onclick="collectionsModule.printReceipt('${row.id}')"><i class="fas fa-print" style="margin-right: 4px;"></i> Print</button>
               </td>
             </tr>
           `;
@@ -847,7 +847,7 @@ const collectionsModule = {
   async confirmPrint() {
     const fmt = this._currentPrintFormat;
     const btn = document.getElementById('printPreviewConfirmBtn');
-    if (btn) { btn.disabled = true; btn.innerText = '⏳  Printing...'; }
+    if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin" style="margin-right: 4px;"></i> Printing...'; }
 
     try {
       const config = {
@@ -875,7 +875,7 @@ const collectionsModule = {
       console.error('[CollectionsModule] confirmPrint error:', e);
       app.showToast('Error sending to printer.', 'error');
     } finally {
-      if (btn) { btn.disabled = false; btn.innerHTML = '🖨️ &nbsp;Print Now'; }
+      if (btn) { btn.disabled = false; btn.innerHTML = '<i class="fas fa-print" style="margin-right: 5px;"></i> Print Now'; }
     }
   },
 
@@ -945,7 +945,7 @@ ${totalDed > 0 ? `<div class="row"><span>Total Ded:</span><span>-${totalDed.toFi
 <div class="dbl"></div>
 <div class="row hi"><span>NET WEIGHT:</span><span>${Number(netWeight).toFixed(2)} KG</span></div>
 ${Number(rate) > 0 ? `
-<div class="row" style="margin-top:4px"><span>Rate/kg:</span><span>₹${Number(rate).toFixed(2)}</span></div>
+<div class="row" style="margin-top:4px"><span>Rate/kg:</span><span>₹ ${Number(rate).toFixed(2)}</span></div>
 <div class="row hi" style="margin-top:4px"><span>EST. AMOUNT:</span><span>${fmtCur(totalAmount)}</span></div>` : `<div class="c" style="font-size:8px;color:#555;margin:4px 0">[Monthly Rate Pending]</div>`}
 ${notes ? `<div class="div"></div><div style="font-size:8px">Note: ${notes}</div>` : ''}
 <div class="ftr">
@@ -994,8 +994,8 @@ tr:nth-child(even) td{background:#f9fafb}
 <div class="hdr">
   <div>
     <div class="bname">${agentName}</div>
-    ${agentLocation ? `<div class="bsub">📍 ${agentLocation}</div>` : ''}
-    ${agentPhone ? `<div class="bsub">📞 ${agentPhone}</div>` : ''}
+    ${agentLocation ? `<div class="bsub">${agentLocation}</div>` : ''}
+    ${agentPhone ? `<div class="bsub">Tel: ${agentPhone}</div>` : ''}
   </div>
   <div class="rbadge">
     <div class="rlbl">Leaf Intake Receipt</div>
@@ -1018,10 +1018,10 @@ tr:nth-child(even) td{background:#f9fafb}
   </tbody>
 </table>
 ${Number(rate) > 0 ? `<div class="amt">
-  <div><div class="amtl">Rate per kg</div><div style="font-size:${isA4 ? '18px' : '15px'};font-weight:800;font-family:'Courier New',monospace">₹${Number(rate).toFixed(2)}</div></div>
+  <div><div class="amtl">Rate per kg</div><div style="font-size:${isA4 ? '18px' : '15px'};font-weight:800;font-family:'Courier New',monospace">₹ ${Number(rate).toFixed(2)}</div></div>
   <div style="text-align:right"><div class="amtl">Estimated Amount Payable</div><div class="amtv">${fmtCur(totalAmount)}</div></div>
 </div>` : `<div style="background:#f1f5f9;border:1px solid #cbd5e1;border-radius:6px;padding:10px 14px;margin-bottom:16px;font-size:${subs};color:#64748b;text-align:center">Monthly rate settlement pending</div>`}
-${notes ? `<div style="background:#fffbeb;border:1px solid #fde68a;border-radius:6px;padding:8px 12px;font-size:${subs};color:#92400e;margin-bottom:16px">📝 <b>Note:</b> ${notes}</div>` : ''}
+${notes ? `<div style="background:#fffbeb;border:1px solid #fde68a;border-radius:6px;padding:8px 12px;font-size:${subs};color:#92400e;margin-bottom:16px"><b>Note:</b> ${notes}</div>` : ''}
 <div class="ftr">
   <div class="fnote"><div style="font-weight:700;color:#166534">Leaf Ledger Pro</div><div>Verified Digital Entry • Thank you!</div><div style="margin-top:4px;font-size:9px">Computer-generated document.</div></div>
   <div class="sig">

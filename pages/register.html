@@ -12,25 +12,25 @@
     <form id="registerForm" onsubmit="return false;">
       <!-- Business Name -->
       <div class="auth-input-box">
-        <span class="auth-input-icon">🏢</span>
+        <span class="auth-input-icon"><i class="fas fa-building"></i></span>
         <input type="text" id="regBizNameInput" class="auth-input-field" placeholder="Business / Garden Name" required autofocus>
       </div>
 
       <!-- Mobile -->
       <div class="auth-input-box">
-        <span class="auth-input-icon">📞</span>
+        <span class="auth-input-icon"><i class="fas fa-phone-alt"></i></span>
         <input type="tel" id="regMobileInput" class="auth-input-field mono" placeholder="+91 | 10-Digit Mobile" maxlength="10" required autocomplete="tel" oninput="this.value = this.value.replace(/\D/g, '').slice(0, 10)">
       </div>
 
       <!-- 6-Digit MPIN -->
       <div class="auth-input-box">
-        <span class="auth-input-icon">🔒</span>
+        <span class="auth-input-icon"><i class="fas fa-lock"></i></span>
         <input type="password" id="regMpinInput" class="auth-input-field mono" placeholder="Create 6-Digit MPIN" maxlength="6" required autocomplete="new-password" style="letter-spacing: 2px;">
       </div>
 
       <!-- Confirm MPIN -->
       <div class="auth-input-box">
-        <span class="auth-input-icon">🔐</span>
+        <span class="auth-input-icon"><i class="fas fa-key"></i></span>
         <input type="password" id="regConfMpinInput" class="auth-input-field mono" placeholder="Confirm 6-Digit MPIN" maxlength="6" required autocomplete="new-password" style="letter-spacing: 2px;">
       </div>
 

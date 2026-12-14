@@ -54,7 +54,7 @@ const advancesModule = {
     if (title) title.innerText = 'Record New Advance';
 
     const saveBtn = document.getElementById('advSaveBtn');
-    if (saveBtn) saveBtn.innerHTML = '💰 &nbsp;Record Advance';
+    if (saveBtn) saveBtn.innerHTML = '<i class="fas fa-hand-holding-usd"></i> &nbsp;Record Advance';
 
     app.openModal('modalAdvanceEntry');
     setTimeout(() => document.getElementById('advOwnerSelect')?.focus(), 100);
@@ -99,9 +99,9 @@ const advancesModule = {
       const sPending = document.getElementById('advStatPending');
       const sCleared = document.getElementById('advStatCleared');
 
-      if (sTotal) sTotal.innerText = `Rs. ${Math.round(totalAdv).toLocaleString('en-IN')}`;
-      if (sPending) sPending.innerText = `Rs. ${Math.round(pendingAdv).toLocaleString('en-IN')}`;
-      if (sCleared) sCleared.innerText = `Rs. ${Math.round(totalRec).toLocaleString('en-IN')}`;
+      if (sTotal) sTotal.innerText = `₹ ${Math.round(totalAdv).toLocaleString('en-IN')}`;
+      if (sPending) sPending.innerText = `₹ ${Math.round(pendingAdv).toLocaleString('en-IN')}`;
+      if (sCleared) sCleared.innerText = `₹ ${Math.round(totalRec).toLocaleString('en-IN')}`;
 
       // 2. Fetch owner-wise advance and recovery sums
       const advMapRes = await window.electronAPI.db.query("SELECT owner_id, COALESCE(SUM(amount), 0) as adv FROM advances GROUP BY owner_id");
@@ -174,7 +174,7 @@ const advancesModule = {
       const initials = (o.name || 'G').split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
       const color = AVATAR_COLORS[idx % AVATAR_COLORS.length];
       const bInfo = this.ownerBalances.get(o.id) || { balance: 0 };
-      const balStr = bInfo.balance > 0 ? `Outstanding: Rs.${Math.round(bInfo.balance).toLocaleString('en-IN')}` : 'Cleared (Rs.0)';
+      const balStr = bInfo.balance > 0 ? `Outstanding: ₹ ${Math.round(bInfo.balance).toLocaleString('en-IN')}` : 'Cleared (₹ 0)';
       const balColor = bInfo.balance > 0 ? '#ff9800' : '#4caf50';
 
       return `
@@ -191,10 +191,10 @@ const advancesModule = {
 
           <div style="display: flex; align-items: center; gap: 8px;">
             <button type="button" class="btn btn-primary btn-sm" style="font-size: 12px; font-weight: 700;" onclick="advancesModule.openNewEntryModalForOwner('${o.id}')">
-              ＋ Advance
+              <i class="fas fa-plus"></i> Advance
             </button>
             <button type="button" class="btn btn-secondary btn-sm" style="background: var(--accent-dark); color: #ffffff; font-size: 12px; font-weight: 700;" onclick="advancesModule.showDetailView('${o.id}')">
-              📂 Ledger
+              <i class="fas fa-book-open"></i> Ledger
             </button>
           </div>
         </div>
@@ -227,7 +227,7 @@ const advancesModule = {
 
     const bInfo = this.ownerBalances.get(ownerId) || { balance: 0 };
     if (badgeEl) {
-      badgeEl.innerText = `Outstanding: Rs. ${bInfo.balance.toLocaleString('en-IN', { minimumFractionDigits: 2 })}`;
+      badgeEl.innerText = `Outstanding: ₹ ${bInfo.balance.toLocaleString('en-IN', { minimumFractionDigits: 2 })}`;
       badgeEl.style.color = bInfo.balance > 0 ? '#ff9800' : '#4caf50';
     }
 
@@ -265,11 +265,11 @@ const advancesModule = {
           <tr>
             <td class="mono">${r.date || '—'}</td>
             <td style="color: ${typeColor}; font-weight: 700;">${r.type}</td>
-            <td class="mono" style="color: ${amtColor}; font-weight: 700;">${amtPrefix}Rs. ${Math.round(r.amount).toLocaleString('en-IN')}</td>
+            <td class="mono" style="color: ${amtColor}; font-weight: 700; text-align: right;">${amtPrefix}₹ ${Math.round(r.amount).toLocaleString('en-IN')}</td>
             <td>${r.payment_mode || 'Cash'} ${r.notes ? `• ${r.notes}` : ''}</td>
             <td style="text-align: right;">
               ${!isRec ? `
-                <button type="button" class="btn btn-danger btn-sm" style="padding: 2px 8px; font-size: 11px;" onclick="advancesModule.deleteAdvance('${r.id}')">✕</button>
+                <button type="button" class="btn btn-danger btn-sm" style="padding: 2px 8px; font-size: 11px;" onclick="advancesModule.deleteAdvance('${r.id}')"><i class="fas fa-trash-alt"></i></button>
               ` : '—'}
             </td>
           </tr>
@@ -324,7 +324,7 @@ const advancesModule = {
       upiId: owner.upi_id || (owner.phone ? `${owner.phone}@upi` : ''),
       name: owner.name,
       amount: amount,
-      note: `LeafLedger - ${owner.name || 'Planter'} - Advance - Rs.${Math.round(amount)}`,
+      note: `LeafLedger - ${owner.name || 'Planter'} - Advance - ₹ ${Math.round(amount)}`,
       phone: owner.phone || '',
       bankDetails: {
         bankName: owner.bank_name,
@@ -341,7 +341,7 @@ const advancesModule = {
           notesInput.value = `UPI Advance to ${upiId}${utr ? ` | UTR: ${utr}` : ''}`;
         }
 
-        app.showToast(`Advance payment confirmed for ₹${amount.toLocaleString('en-IN')}! Recording...`, 'success');
+        app.showToast(`Advance payment confirmed for ₹ ${amount.toLocaleString('en-IN')}! Recording...`, 'success');
         advancesModule.saveAdvance();
       }
     });
@@ -378,14 +378,13 @@ const advancesModule = {
     try {
       const id = (window.crypto && window.crypto.randomUUID) ? window.crypto.randomUUID() : ('adv_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7));
       const currentUid = (await window.electronAPI.auth.getCurrentUser())?.id || '';
-      const sid = app.getSessionIdForDate(date);
       await window.electronAPI.db.run(`
-        INSERT INTO advances (id, app_user_id, owner_id, session_id, amount, date, payment_mode, notes, sync_id, sync_status, updated_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, CURRENT_TIMESTAMP)
-      `, [id, currentUid, ownerId, sid, amount, date, mode, notes, id]);
+        INSERT INTO advances (id, app_user_id, owner_id, amount, date, payment_mode, notes, sync_id, sync_status, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0, CURRENT_TIMESTAMP)
+      `, [id, currentUid, ownerId, amount, date, mode, notes, id]);
 
       app.closeModal('modalAdvanceEntry');
-      app.showToast(`Advance of Rs. ${amount} recorded!`, 'success');
+      app.showToast(`Advance of ₹ ${amount} recorded!`, 'success');
       await this.refresh();
       window.electronAPI.sync.smartSync('advances');
     } catch (e) {

@@ -141,7 +141,7 @@ const reportsModule = {
 
   getDateFilter() {
     const mVal = document.getElementById('repMonthSelect')?.value || 'ALL';
-    const yVal = document.getElementById('repYearInput')?.value || new Date().getFullYear();
+    const yVal = document.getElementById('repYearInput')?.value || (window.app?.getBusinessYear ? window.app.getBusinessYear() : new Date().getFullYear());
     const datePrefix = mVal === 'ALL' ? `${yVal}-` : `${yVal}-${String(mVal).padStart(2, '0')}`;
 
     const monthNames = [
@@ -153,7 +153,7 @@ const reportsModule = {
       : `${monthNames[parseInt(mVal)] || ''} ${yVal}`;
 
     const statusEl = document.getElementById('repPeriodStatusText');
-    if (statusEl) statusEl.textContent = `📅 ${periodLabel}`;
+    if (statusEl) statusEl.innerHTML = `<i class="fas fa-calendar-alt"></i> ${periodLabel}`;
 
     return { datePrefix, mVal, yVal, periodLabel };
   },
@@ -275,15 +275,15 @@ const reportsModule = {
         ['Garden Intake Net', `${gardenNet.toLocaleString('en-IN')} kg`, `Gross: ${gardenGross.toLocaleString('en-IN')} kg`],
         ['Factory Accepted Net', `${factNet.toLocaleString('en-IN')} kg`, `Gross: ${factGross.toLocaleString('en-IN')} kg`],
         ['Transit Shortage / Variance', `${transitDiff > 0 ? '+' : ''}${transitDiff.toLocaleString('en-IN')} kg`, `${transitLossPct.toFixed(2)}% loss`],
-        ['Transit Loss Valuation', `₹${transitLossCost.toLocaleString('en-IN')}`, 'Financial erosion due to weight loss'],
-        ['Average Buying Rate', `₹${avgBuyingRate.toFixed(2)} / kg`, 'Paid to small tea growers'],
-        ['Average Selling Rate', `₹${avgSellingRate.toFixed(2)} / kg`, 'Realized from bought-leaf factories'],
-        ['Gross Commercial Spread', `₹${grossSpreadPerKg.toFixed(2)} / kg`, 'Agency margin before overheads'],
-        ['Total Factory Revenue', `₹${factRevenue.toLocaleString('en-IN')}`, 'Gross sales realization'],
-        ['Total Planter Leaf Cost', `₹${planterPayout.toLocaleString('en-IN')}`, 'Cost of raw material'],
-        ['Operational Overheads', `₹${expenses.toLocaleString('en-IN')}`, 'Fuel, labor, transport, weighing'],
-        ['Net Operating EBITDA', `₹${netEbitda.toLocaleString('en-IN')}`, `Net Profit (${marginPct.toFixed(1)}% margin)`],
-        ['Unrecovered Advances', `₹${unrecoveredAdvances.toLocaleString('en-IN')}`, 'Grower capital in field']
+        ['Transit Loss Valuation', `₹ ${transitLossCost.toLocaleString('en-IN')}`, 'Financial erosion due to weight loss'],
+        ['Average Buying Rate', `₹ ${avgBuyingRate.toFixed(2)} / kg`, 'Paid to small tea growers'],
+        ['Average Selling Rate', `₹ ${avgSellingRate.toFixed(2)} / kg`, 'Realized from bought-leaf factories'],
+        ['Gross Commercial Spread', `₹ ${grossSpreadPerKg.toFixed(2)} / kg`, 'Agency margin before overheads'],
+        ['Total Factory Revenue', `₹ ${factRevenue.toLocaleString('en-IN')}`, 'Gross sales realization'],
+        ['Total Planter Leaf Cost', `₹ ${planterPayout.toLocaleString('en-IN')}`, 'Cost of raw material'],
+        ['Operational Overheads', `₹ ${expenses.toLocaleString('en-IN')}`, 'Fuel, labor, transport, weighing'],
+        ['Net Operating EBITDA', `₹ ${netEbitda.toLocaleString('en-IN')}`, `Net Profit (${marginPct.toFixed(1)}% margin)`],
+        ['Unrecovered Advances', `₹ ${unrecoveredAdvances.toLocaleString('en-IN')}`, 'Grower capital in field']
       ]
     };
 
@@ -296,7 +296,7 @@ const reportsModule = {
       <!-- Smart Business Advisory Banner -->
       <div class="rep-insight-banner">
         <div class="rep-insight-title">
-          <span>⚡</span> Executive Advisory & Operational Intelligence (${periodLabel})
+          <span><i class="fas fa-bolt"></i></span> Executive Advisory & Operational Intelligence (${periodLabel})
         </div>
         <div class="rep-insight-list">
           ${insights.map(item => `
@@ -313,7 +313,7 @@ const reportsModule = {
         <div class="rep-kpi-card">
           <div class="rep-kpi-header">
             <span class="rep-kpi-title">Garden Intake Volume</span>
-            <span class="rep-kpi-icon">🍃</span>
+            <span class="rep-kpi-icon"><i class="fas fa-leaf"></i></span>
           </div>
           <div class="rep-kpi-value mono" style="color: var(--accent-emerald);">
             ${gardenNet.toLocaleString('en-IN')} <span style="font-size: 14px; font-weight: 600;">kg</span>
@@ -328,22 +328,22 @@ const reportsModule = {
         <div class="rep-kpi-card">
           <div class="rep-kpi-header">
             <span class="rep-kpi-title">Gross Spread (₹/kg)</span>
-            <span class="rep-kpi-icon">📈</span>
+            <span class="rep-kpi-icon"><i class="fas fa-chart-line"></i></span>
           </div>
           <div class="rep-kpi-value mono" style="color: #3b82f6;">
-            ₹${grossSpreadPerKg.toFixed(2)} <span style="font-size: 14px; font-weight: 600;">/kg</span>
+            ₹ ${grossSpreadPerKg.toFixed(2)} <span style="font-size: 14px; font-weight: 600;">/kg</span>
           </div>
           <div class="rep-kpi-sub">
-            <span>Sell: ₹${avgSellingRate.toFixed(2)}</span>
+            <span>Sell: ₹ ${avgSellingRate.toFixed(2)}</span>
             <span style="color: var(--border-strong);">&bull;</span>
-            <span>Buy: ₹${avgBuyingRate.toFixed(2)}</span>
+            <span>Buy: ₹ ${avgBuyingRate.toFixed(2)}</span>
           </div>
         </div>
 
         <div class="rep-kpi-card">
           <div class="rep-kpi-header">
             <span class="rep-kpi-title">Transit Shrinkage</span>
-            <span class="rep-kpi-icon">⚖️</span>
+            <span class="rep-kpi-icon"><i class="fas fa-balance-scale"></i></span>
           </div>
           <div class="rep-kpi-value mono" style="color: ${transitDiff < 0 ? '#ef4444' : '#10b981'};">
             ${transitDiff > 0 ? '+' : ''}${transitDiff.toLocaleString('en-IN')} <span style="font-size: 14px; font-weight: 600;">kg</span>
@@ -352,32 +352,32 @@ const reportsModule = {
             <span class="rep-badge ${Math.abs(transitLossPct) > 2.5 ? 'rep-badge-danger' : 'rep-badge-success'}">
               ${transitLossPct.toFixed(2)}%
             </span>
-            <span>Erosion: <strong class="mono">₹${transitLossCost.toLocaleString('en-IN')}</strong></span>
+            <span>Erosion: <strong class="mono">₹ ${transitLossCost.toLocaleString('en-IN')}</strong></span>
           </div>
         </div>
 
         <div class="rep-kpi-card">
           <div class="rep-kpi-header">
             <span class="rep-kpi-title">Net EBITDA Profit</span>
-            <span class="rep-kpi-icon">💰</span>
+            <span class="rep-kpi-icon"><i class="fas fa-coins"></i></span>
           </div>
           <div class="rep-kpi-value mono" style="color: ${netEbitda >= 0 ? 'var(--accent-emerald)' : '#ef4444'};">
-            ₹${netEbitda.toLocaleString('en-IN')}
+            ₹ ${netEbitda.toLocaleString('en-IN')}
           </div>
           <div class="rep-kpi-sub">
             <span>Margin: <strong>${marginPct.toFixed(1)}%</strong></span>
             <span style="color: var(--border-strong);">&bull;</span>
-            <span>₹${netEbitdaPerKg.toFixed(2)}/kg net</span>
+            <span>₹ ${netEbitdaPerKg.toFixed(2)}/kg net</span>
           </div>
         </div>
 
         <div class="rep-kpi-card">
           <div class="rep-kpi-header">
             <span class="rep-kpi-title">Unrecovered Advances</span>
-            <span class="rep-kpi-icon">💼</span>
+            <span class="rep-kpi-icon"><i class="fas fa-briefcase"></i></span>
           </div>
           <div class="rep-kpi-value mono" style="color: #f59e0b;">
-            ₹${unrecoveredAdvances.toLocaleString('en-IN')}
+            ₹ ${unrecoveredAdvances.toLocaleString('en-IN')}
           </div>
           <div class="rep-kpi-sub">
             <span>Capital deployed with growers</span>
@@ -393,7 +393,7 @@ const reportsModule = {
         <div style="background: var(--bg-card); border-radius: 12px; padding: 20px; border: 1px solid var(--border-subtle);">
           <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px;">
             <div>
-              <div style="font-size: 13px; font-weight: 800; color: var(--text-primary);">📊 Daily Intake vs Factory Acceptance Trend</div>
+              <div style="font-size: 13px; font-weight: 800; color: var(--text-primary);"><i class="fas fa-chart-bar"></i> Daily Intake vs Factory Acceptance Trend</div>
               <div style="font-size: 11px; color: var(--text-muted);">Timeline of green leaf processed vs factory scale weight</div>
             </div>
             <div style="display: flex; align-items: center; gap: 12px; font-size: 11px;">
@@ -414,7 +414,7 @@ const reportsModule = {
         <div style="background: var(--bg-card); border-radius: 12px; padding: 20px; border: 1px solid var(--border-subtle); display: flex; flex-direction: column; justify-content: space-between;">
           <div>
             <div style="font-size: 13px; font-weight: 800; color: var(--text-primary); margin-bottom: 4px;">
-              🔍 Unit Economics Breakdown (Per Kg Realization)
+              <i class="fas fa-search"></i> Unit Economics Breakdown (Per Kg Realization)
             </div>
             <div style="font-size: 11px; color: var(--text-muted); margin-bottom: 16px;">
               How every 1 kg of green leaf converts to agency profitability
@@ -422,29 +422,29 @@ const reportsModule = {
 
             <div style="display: flex; flex-direction: column; gap: 10px; font-size: 13px;">
               <div style="display: flex; justify-content: space-between; align-items: center;">
-                <span style="color: var(--text-secondary);">🏭 Factory Realization Rate:</span>
-                <span class="mono" style="font-weight: 700; color: var(--text-primary);">₹${avgSellingRate.toFixed(2)} /kg</span>
+                <span style="color: var(--text-secondary);"><i class="fas fa-industry"></i> Factory Realization Rate:</span>
+                <span class="mono" style="font-weight: 700; color: var(--text-primary);">₹ ${avgSellingRate.toFixed(2)} /kg</span>
               </div>
               <div style="display: flex; justify-content: space-between; align-items: center;">
-                <span style="color: var(--text-secondary);">🌱 Less: Grower Purchase Price:</span>
-                <span class="mono" style="font-weight: 700; color: #ef4444;">- ₹${avgBuyingRate.toFixed(2)} /kg</span>
+                <span style="color: var(--text-secondary);"><i class="fas fa-seedling"></i> Less: Grower Purchase Price:</span>
+                <span class="mono" style="font-weight: 700; color: #ef4444;">- ₹ ${avgBuyingRate.toFixed(2)} /kg</span>
               </div>
               <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px dashed var(--border-subtle); padding-top: 6px;">
                 <span style="font-weight: 700; color: var(--text-primary);">Gross Spread:</span>
-                <span class="mono" style="font-weight: 800; color: #3b82f6;">₹${grossSpreadPerKg.toFixed(2)} /kg</span>
+                <span class="mono" style="font-weight: 800; color: #3b82f6;">₹ ${grossSpreadPerKg.toFixed(2)} /kg</span>
               </div>
               <div style="display: flex; justify-content: space-between; align-items: center;">
-                <span style="color: var(--text-secondary);">⚖️ Less: Transit Shrinkage Loss:</span>
-                <span class="mono" style="font-weight: 700; color: #f59e0b;">- ₹${gardenNet > 0 ? (transitLossCost / gardenNet).toFixed(2) : '0.00'} /kg</span>
+                <span style="color: var(--text-secondary);"><i class="fas fa-balance-scale"></i> Less: Transit Shrinkage Loss:</span>
+                <span class="mono" style="font-weight: 700; color: #f59e0b;">- ₹ ${gardenNet > 0 ? (transitLossCost / gardenNet).toFixed(2) : '0.00'} /kg</span>
               </div>
               <div style="display: flex; justify-content: space-between; align-items: center;">
-                <span style="color: var(--text-secondary);">🚛 Less: Operating Overhead:</span>
-                <span class="mono" style="font-weight: 700; color: #ef4444;">- ₹${gardenNet > 0 ? (expenses / gardenNet).toFixed(2) : '0.00'} /kg</span>
+                <span style="color: var(--text-secondary);"><i class="fas fa-truck"></i> Less: Operating Overhead:</span>
+                <span class="mono" style="font-weight: 700; color: #ef4444;">- ₹ ${gardenNet > 0 ? (expenses / gardenNet).toFixed(2) : '0.00'} /kg</span>
               </div>
               <div style="display: flex; justify-content: space-between; align-items: center; border-top: 2px solid var(--border-subtle); padding-top: 8px; font-size: 14px;">
                 <span style="font-weight: 800; color: var(--text-primary);">Net Realized Margin:</span>
                 <span class="mono" style="font-weight: 800; color: ${netEbitdaPerKg >= 0 ? 'var(--accent-emerald)' : '#ef4444'}; font-size: 16px;">
-                  ₹${netEbitdaPerKg.toFixed(2)} /kg
+                  ₹ ${netEbitdaPerKg.toFixed(2)} /kg
                 </span>
               </div>
             </div>
@@ -477,28 +477,28 @@ const reportsModule = {
     }
 
     if (m.grossSpreadPerKg >= 5) {
-      insights.push(`💡 <strong>Strong Spread:</strong> Your gross trading spread is <strong>₹${m.grossSpreadPerKg.toFixed(2)}/kg</strong>, providing solid room for high operating profitability.`);
+      insights.push(`<i class="fas fa-lightbulb" style="color: #f59e0b;"></i> <strong>Strong Spread:</strong> Your gross trading spread is <strong>₹ ${m.grossSpreadPerKg.toFixed(2)}/kg</strong>, providing solid room for high operating profitability.`);
     } else if (m.grossSpreadPerKg > 0) {
-      insights.push(`⚠️ <strong>Tight Margin Spread:</strong> Your spread is <strong>₹${m.grossSpreadPerKg.toFixed(2)}/kg</strong>. Review factory rates or optimize grower buying rates to avoid margin compression.`);
+      insights.push(`<i class="fas fa-exclamation-triangle" style="color: #f59e0b;"></i> <strong>Tight Margin Spread:</strong> Your spread is <strong>₹ ${m.grossSpreadPerKg.toFixed(2)}/kg</strong>. Review factory rates or optimize grower buying rates to avoid margin compression.`);
     } else {
-      insights.push(`🚨 <strong>Negative Spread Warning:</strong> Factory rates logged are currently lower than grower payout rates! Check rate configurations immediately.`);
+      insights.push(`<i class="fas fa-exclamation-circle" style="color: #ef4444;"></i> <strong>Negative Spread Warning:</strong> Factory rates logged are currently lower than grower payout rates! Check rate configurations immediately.`);
     }
 
     const absLoss = Math.abs(m.transitLossPct);
     if (absLoss <= 2.0) {
-      insights.push(`✅ <strong>Efficient Transit:</strong> Shrinkage is strictly controlled at <strong>${absLoss.toFixed(2)}%</strong> (${m.transitLossCost > 0 ? `costing ₹${m.transitLossCost.toLocaleString('en-IN')}` : 'safe levels'}), within healthy industry standards (<2.5%).`);
+      insights.push(`<i class="fas fa-check-circle" style="color: #10b981;"></i> <strong>Efficient Transit:</strong> Shrinkage is strictly controlled at <strong>${absLoss.toFixed(2)}%</strong> (${m.transitLossCost > 0 ? `costing ₹ ${m.transitLossCost.toLocaleString('en-IN')}` : 'safe levels'}), within healthy industry standards (<2.5%).`);
     } else {
-      insights.push(`⚠️ <strong>High Transit Loss:</strong> Weight variance is <strong>${absLoss.toFixed(2)}%</strong>, eroding <strong>₹${m.transitLossCost.toLocaleString('en-IN')}</strong> in value. Audit factory weighbridge scales and transit drying.`);
+      insights.push(`<i class="fas fa-exclamation-triangle" style="color: #f59e0b;"></i> <strong>High Transit Loss:</strong> Weight variance is <strong>${absLoss.toFixed(2)}%</strong>, eroding <strong>₹ ${m.transitLossCost.toLocaleString('en-IN')}</strong> in value. Audit factory weighbridge scales and transit drying.`);
     }
 
     if (m.unrecoveredAdvances > 0) {
-      insights.push(`💼 <strong>Working Capital:</strong> You have <strong>₹${m.unrecoveredAdvances.toLocaleString('en-IN')}</strong> deployed in grower advances. Review deduction schedules to accelerate recovery.`);
+      insights.push(`<i class="fas fa-briefcase" style="color: #3b82f6;"></i> <strong>Working Capital:</strong> You have <strong>₹ ${m.unrecoveredAdvances.toLocaleString('en-IN')}</strong> deployed in grower advances. Review deduction schedules to accelerate recovery.`);
     } else {
-      insights.push(`✅ <strong>Clean Advances:</strong> No unrecovered grower advances pending across active accounts.`);
+      insights.push(`<i class="fas fa-check-circle" style="color: #10b981;"></i> <strong>Clean Advances:</strong> No unrecovered grower advances pending across active accounts.`);
     }
 
     if (m.activeFactories > 1) {
-      insights.push(`🏭 <strong>Multi-Factory Diversification:</strong> Supplying across <strong>${m.activeFactories} factories</strong> gives you route flexibility and price negotiation leverage.`);
+      insights.push(`<i class="fas fa-industry" style="color: #8b5cf6;"></i> <strong>Multi-Factory Diversification:</strong> Supplying across <strong>${m.activeFactories} factories</strong> gives you route flexibility and price negotiation leverage.`);
     }
 
     return insights;
@@ -646,26 +646,26 @@ const reportsModule = {
         r.date, r.gGross, `${r.gDedPct.toFixed(1)}%`, r.gNet,
         r.fGross, `${r.fDedPct.toFixed(1)}%`, r.fNet,
         `${r.diff > 0 ? '+' : ''}${r.diff}`, `${r.varPct.toFixed(1)}%`,
-        `₹${r.lossVal}`
+        `₹ ${r.lossVal}`
       ])
     };
 
     container.innerHTML = `
       <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-bottom: 20px;">
         <div class="rep-kpi-card">
-          <div class="rep-kpi-header"><span class="rep-kpi-title">Total Garden Intake</span><span>🌱</span></div>
+          <div class="rep-kpi-header"><span class="rep-kpi-title">Total Garden Intake</span><span style="color: var(--accent-emerald);"><i class="fas fa-seedling"></i></span></div>
           <div class="rep-kpi-value mono" style="color: var(--accent-emerald);">${totGNet.toLocaleString('en-IN')} kg</div>
           <div class="rep-kpi-sub">Gross: ${totGGross.toLocaleString('en-IN')} kg</div>
         </div>
 
         <div class="rep-kpi-card">
-          <div class="rep-kpi-header"><span class="rep-kpi-title">Factory Accepted</span><span>🏭</span></div>
+          <div class="rep-kpi-header"><span class="rep-kpi-title">Factory Accepted</span><span style="color: #3b82f6;"><i class="fas fa-industry"></i></span></div>
           <div class="rep-kpi-value mono" style="color: #3b82f6;">${totFNet.toLocaleString('en-IN')} kg</div>
           <div class="rep-kpi-sub">Gross: ${totFGross.toLocaleString('en-IN')} kg</div>
         </div>
 
         <div class="rep-kpi-card">
-          <div class="rep-kpi-header"><span class="rep-kpi-title">Net Weight Variance</span><span>⚖️</span></div>
+          <div class="rep-kpi-header"><span class="rep-kpi-title">Net Weight Variance</span><span style="color: #f59e0b;"><i class="fas fa-balance-scale"></i></span></div>
           <div class="rep-kpi-value mono" style="color: ${netVariance < 0 ? '#ef4444' : '#10b981'};">
             ${netVariance > 0 ? '+' : ''}${netVariance.toLocaleString('en-IN')} kg
           </div>
@@ -673,8 +673,8 @@ const reportsModule = {
         </div>
 
         <div class="rep-kpi-card">
-          <div class="rep-kpi-header"><span class="rep-kpi-title">Transit Loss Value</span><span>💸</span></div>
-          <div class="rep-kpi-value mono" style="color: #ef4444;">₹${totLossVal.toLocaleString('en-IN')}</div>
+          <div class="rep-kpi-header"><span class="rep-kpi-title">Transit Loss Value</span><span style="color: #ef4444;"><i class="fas fa-money-bill-wave"></i></span></div>
+          <div class="rep-kpi-value mono" style="color: #ef4444;">₹ ${totLossVal.toLocaleString('en-IN')}</div>
           <div class="rep-kpi-sub">Financial impact of shrinkage</div>
         </div>
       </div>
@@ -682,7 +682,7 @@ const reportsModule = {
       <div style="background: var(--bg-card); border-radius: 12px; border: 1px solid var(--border-subtle); overflow: hidden;">
         <div style="padding: 16px 20px; border-bottom: 1px solid var(--border-subtle); display: flex; justify-content: space-between; align-items: center;">
           <div>
-            <div style="font-size: 14px; font-weight: 800; color: var(--text-primary);">⚖️ Day-by-Day Green Leaf Transit & Scale Audit</div>
+            <div style="font-size: 14px; font-weight: 800; color: var(--text-primary);"><i class="fas fa-balance-scale"></i> Day-by-Day Green Leaf Transit & Scale Audit</div>
             <div style="font-size: 11px; color: var(--text-muted);">Comparing garden pickup weights with factory weighbridge acceptance</div>
           </div>
           <span style="font-size: 12px; color: var(--text-secondary); font-weight: 600;">${auditRows.length} Days Audited</span>
@@ -730,7 +730,7 @@ const reportsModule = {
                       ${r.fNet > 0 ? `${r.varPct.toFixed(1)}%` : '—'}
                     </td>
                     <td style="padding: 10px 14px; text-align: right; font-weight: 700; color: ${statusColor};" class="mono">
-                      ${r.fNet > 0 ? (r.lossVal < 0 ? `-₹${Math.abs(r.lossVal).toLocaleString('en-IN')}` : `+₹${r.lossVal.toLocaleString('en-IN')}`) : '—'}
+                      ${r.fNet > 0 ? (r.lossVal < 0 ? `-₹ ${Math.abs(r.lossVal).toLocaleString('en-IN')}` : `+₹ ${r.lossVal.toLocaleString('en-IN')}`) : '—'}
                     </td>
                   </tr>
                 `;
@@ -792,15 +792,15 @@ const reportsModule = {
       title: `Profit & Loss Statement - ${periodLabel}`,
       headers: ['P&L Line Item', 'Amount (₹)', '% Share / Note'],
       rows: [
-        ['Factory Green Leaf Revenue', `₹${revenue.toLocaleString('en-IN')}`, '100.0% of Revenue'],
-        ['Raw Leaf Purchase Cost (COGS)', `-₹${leafCost.toLocaleString('en-IN')}`, `${revenue > 0 ? ((leafCost / revenue) * 100).toFixed(1) : 0}% of Revenue`],
-        ['Gross Operating Profit', `₹${grossTradingProfit.toLocaleString('en-IN')}`, `${grossMarginPct.toFixed(1)}% Gross Margin`],
-        ...expList.map(e => [`Expense: ${e.category}`, `-₹${Math.round(e.total_amt).toLocaleString('en-IN')}`, `${revenue > 0 ? ((e.total_amt / revenue) * 100).toFixed(1) : 0}% of Revenue`]),
-        ['Total Operating Overheads', `-₹${Math.round(totalExpenses).toLocaleString('en-IN')}`, `${revenue > 0 ? ((totalExpenses / revenue) * 100).toFixed(1) : 0}% of Revenue`],
-        ['Net Operating EBITDA', `₹${Math.round(netEbitda).toLocaleString('en-IN')}`, `${netMarginPct.toFixed(1)}% Net Margin`],
-        ['Advances Lent in Period', `₹${advGiven.toLocaleString('en-IN')}`, 'Cash Outflow to Planters'],
-        ['Advances Recovered in Period', `₹${advRec.toLocaleString('en-IN')}`, 'Recovered from Monthly Settlements'],
-        ['Net Working Capital Advance Flow', `₹${netAdvanceFlow.toLocaleString('en-IN')}`, netAdvanceFlow > 0 ? 'Net Outflow into Field' : 'Net Cash Realized']
+        ['Factory Green Leaf Revenue', `₹ ${revenue.toLocaleString('en-IN')}`, '100.0% of Revenue'],
+        ['Raw Leaf Purchase Cost (COGS)', `-₹ ${leafCost.toLocaleString('en-IN')}`, `${revenue > 0 ? ((leafCost / revenue) * 100).toFixed(1) : 0}% of Revenue`],
+        ['Gross Operating Profit', `₹ ${grossTradingProfit.toLocaleString('en-IN')}`, `${grossMarginPct.toFixed(1)}% Gross Margin`],
+        ...expList.map(e => [`Expense: ${e.category}`, `-₹ ${Math.round(e.total_amt).toLocaleString('en-IN')}`, `${revenue > 0 ? ((e.total_amt / revenue) * 100).toFixed(1) : 0}% of Revenue`]),
+        ['Total Operating Overheads', `-₹ ${Math.round(totalExpenses).toLocaleString('en-IN')}`, `${revenue > 0 ? ((totalExpenses / revenue) * 100).toFixed(1) : 0}% of Revenue`],
+        ['Net Operating EBITDA', `₹ ${Math.round(netEbitda).toLocaleString('en-IN')}`, `${netMarginPct.toFixed(1)}% Net Margin`],
+        ['Advances Lent in Period', `₹ ${advGiven.toLocaleString('en-IN')}`, 'Cash Outflow to Planters'],
+        ['Advances Recovered in Period', `₹ ${advRec.toLocaleString('en-IN')}`, 'Recovered from Monthly Settlements'],
+        ['Net Working Capital Advance Flow', `₹ ${netAdvanceFlow.toLocaleString('en-IN')}`, netAdvanceFlow > 0 ? 'Net Outflow into Field' : 'Net Cash Realized']
       ]
     };
 
@@ -809,7 +809,7 @@ const reportsModule = {
         
         <div style="background: var(--bg-card); border-radius: 14px; padding: 24px; border: 1px solid var(--border-subtle); box-shadow: var(--shadow-sm);">
           <div style="font-size: 15px; font-weight: 800; color: var(--text-primary); margin-bottom: 4px;">
-            💰 Commercial Income Statement (P&L)
+            <i class="fas fa-file-invoice-dollar"></i> Commercial Income Statement (P&L)
           </div>
           <div style="font-size: 12px; color: var(--text-muted); margin-bottom: 20px;">
             Accounting period: <strong>${periodLabel}</strong> &bull; Currency: INR (₹)
@@ -823,7 +823,7 @@ const reportsModule = {
                 <div style="font-size: 11px; color: var(--text-muted);">${factNet.toLocaleString('en-IN')} kg delivered</div>
               </div>
               <span class="mono" style="font-weight: 800; color: #3b82f6; font-size: 16px;">
-                ₹${revenue.toLocaleString('en-IN')}
+                ₹ ${revenue.toLocaleString('en-IN')}
               </span>
             </div>
 
@@ -833,7 +833,7 @@ const reportsModule = {
                 <div style="font-size: 11px; color: var(--text-muted);">${gardenNet.toLocaleString('en-IN')} kg procured</div>
               </div>
               <span class="mono" style="font-weight: 800; color: #ef4444; font-size: 16px;">
-                - ₹${leafCost.toLocaleString('en-IN')}
+                - ₹ ${leafCost.toLocaleString('en-IN')}
               </span>
             </div>
 
@@ -843,7 +843,7 @@ const reportsModule = {
                 <div style="font-size: 11px; color: var(--accent-emerald);">Gross Margin: ${grossMarginPct.toFixed(1)}%</div>
               </div>
               <span class="mono" style="font-weight: 800; color: ${grossTradingProfit >= 0 ? 'var(--accent-emerald)' : '#ef4444'}; font-size: 17px;">
-                ₹${grossTradingProfit.toLocaleString('en-IN')}
+                ₹ ${grossTradingProfit.toLocaleString('en-IN')}
               </span>
             </div>
 
@@ -856,13 +856,13 @@ const reportsModule = {
             ` : expList.map(e => `
               <div style="display: flex; justify-content: space-between; align-items: center; padding: 4px 12px; font-size: 12px;">
                 <span style="color: var(--text-secondary);">&bull; ${this.escapeHtml(e.category)} (${e.tx_count} entries)</span>
-                <span class="mono" style="font-weight: 600; color: #f59e0b;">- ₹${Math.round(e.total_amt).toLocaleString('en-IN')}</span>
+                <span class="mono" style="font-weight: 600; color: #f59e0b;">- ₹ ${Math.round(e.total_amt).toLocaleString('en-IN')}</span>
               </div>
             `).join('')}
 
             <div style="display: flex; justify-content: space-between; align-items: center; padding: 4px 12px; font-size: 12px; color: var(--text-muted); border-top: 1px dashed var(--border-subtle);">
               <span>Total Overheads:</span>
-              <span class="mono" style="font-weight: 700; color: #f59e0b;">- ₹${Math.round(totalExpenses).toLocaleString('en-IN')}</span>
+              <span class="mono" style="font-weight: 700; color: #f59e0b;">- ₹ ${Math.round(totalExpenses).toLocaleString('en-IN')}</span>
             </div>
 
             <div style="display: flex; justify-content: space-between; align-items: center; padding: 14px 16px; background: ${netEbitda >= 0 ? 'rgba(16, 185, 129, 0.12)' : 'rgba(239, 68, 68, 0.12)'}; border-radius: 10px; border: 1.5px solid ${netEbitda >= 0 ? 'var(--accent-emerald)' : '#ef4444'}; margin-top: 10px;">
@@ -872,7 +872,7 @@ const reportsModule = {
               </div>
               <div style="text-align: right;">
                 <div class="mono" style="font-size: 22px; font-weight: 900; color: ${netEbitda >= 0 ? 'var(--accent-emerald)' : '#ef4444'};">
-                  ₹${Math.round(netEbitda).toLocaleString('en-IN')}
+                  ₹ ${Math.round(netEbitda).toLocaleString('en-IN')}
                 </div>
                 <div style="font-size: 11px; font-weight: 700; color: ${netEbitda >= 0 ? 'var(--accent-emerald)' : '#ef4444'};">
                   ${netMarginPct.toFixed(1)}% Net Margin
@@ -887,7 +887,7 @@ const reportsModule = {
           
           <div style="background: var(--bg-card); border-radius: 14px; padding: 22px; border: 1px solid var(--border-subtle);">
             <div style="font-size: 14px; font-weight: 800; color: var(--text-primary); margin-bottom: 4px;">
-              💼 Cash Flow & Working Capital Position
+              <i class="fas fa-briefcase"></i> Cash Flow & Working Capital Position
             </div>
             <div style="font-size: 11px; color: var(--text-muted); margin-bottom: 16px;">
               Advances disbursed vs recovered through leaf deductions
@@ -896,16 +896,16 @@ const reportsModule = {
             <div style="display: flex; flex-direction: column; gap: 12px; font-size: 13px;">
               <div style="display: flex; justify-content: space-between;">
                 <span style="color: var(--text-secondary);">Advances Disbursed to Growers:</span>
-                <span class="mono" style="font-weight: 700; color: #ef4444;">₹${advGiven.toLocaleString('en-IN')}</span>
+                <span class="mono" style="font-weight: 700; color: #ef4444;">₹ ${advGiven.toLocaleString('en-IN')}</span>
               </div>
               <div style="display: flex; justify-content: space-between;">
                 <span style="color: var(--text-secondary);">Advances Recovered in Monthly Bills:</span>
-                <span class="mono" style="font-weight: 700; color: var(--accent-emerald);">₹${advRec.toLocaleString('en-IN')}</span>
+                <span class="mono" style="font-weight: 700; color: var(--accent-emerald);">₹ ${advRec.toLocaleString('en-IN')}</span>
               </div>
               <div style="display: flex; justify-content: space-between; border-top: 1px dashed var(--border-subtle); padding-top: 8px;">
                 <span style="font-weight: 700; color: var(--text-primary);">Net Advance Float Change:</span>
                 <span class="mono" style="font-weight: 800; color: ${netAdvanceFlow > 0 ? '#f59e0b' : 'var(--accent-emerald)'};">
-                  ${netAdvanceFlow > 0 ? `+₹${netAdvanceFlow.toLocaleString('en-IN')} (Lent out)` : `-₹${Math.abs(netAdvanceFlow).toLocaleString('en-IN')} (Recovered)`}
+                  ${netAdvanceFlow > 0 ? `+₹ ${netAdvanceFlow.toLocaleString('en-IN')} (Lent out)` : `-₹ ${Math.abs(netAdvanceFlow).toLocaleString('en-IN')} (Recovered)`}
                 </span>
               </div>
             </div>
@@ -913,7 +913,7 @@ const reportsModule = {
 
           <div style="background: var(--bg-card); border-radius: 14px; padding: 22px; border: 1px solid var(--border-subtle); flex: 1;">
             <div style="font-size: 14px; font-weight: 800; color: var(--text-primary); margin-bottom: 4px;">
-              📊 Revenue Allocation Mix
+              <i class="fas fa-chart-pie"></i> Revenue Allocation Mix
             </div>
             <div style="font-size: 11px; color: var(--text-muted); margin-bottom: 14px;">
               Visual distribution of total turnover
@@ -922,7 +922,7 @@ const reportsModule = {
             <div style="display: flex; flex-direction: column; gap: 12px;">
               <div>
                 <div style="display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 4px;">
-                  <span>🌱 Planter Leaf Cost</span>
+                  <span><i class="fas fa-seedling"></i> Planter Leaf Cost</span>
                   <strong class="mono">${revenue > 0 ? ((leafCost / revenue) * 100).toFixed(1) : 0}%</strong>
                 </div>
                 <div style="height: 8px; background: var(--bg-input); border-radius: 4px; overflow: hidden;">
@@ -932,7 +932,7 @@ const reportsModule = {
 
               <div>
                 <div style="display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 4px;">
-                  <span>🚛 Operating Expenses</span>
+                  <span><i class="fas fa-truck"></i> Operating Expenses</span>
                   <strong class="mono">${revenue > 0 ? ((totalExpenses / revenue) * 100).toFixed(1) : 0}%</strong>
                 </div>
                 <div style="height: 8px; background: var(--bg-input); border-radius: 4px; overflow: hidden;">
@@ -942,7 +942,7 @@ const reportsModule = {
 
               <div>
                 <div style="display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 4px;">
-                  <span>📈 Net Operating Profit</span>
+                  <span><i class="fas fa-chart-line"></i> Net Operating Profit</span>
                   <strong class="mono" style="color: var(--accent-emerald);">${revenue > 0 ? Math.max(0, netMarginPct).toFixed(1) : 0}%</strong>
                 </div>
                 <div style="height: 8px; background: var(--bg-input); border-radius: 4px; overflow: hidden;">
@@ -1017,7 +1017,7 @@ const reportsModule = {
       rows: growers.map(g => [
         g.name, g.phone || '—', g.total_net,
         totalAgencyNet > 0 ? `${((g.total_net / totalAgencyNet) * 100).toFixed(1)}%` : '0%',
-        `${g.avg_ded_pct}%`, `₹${g.total_payout}`, `₹${g.outstandingAdvance}`,
+        `${g.avg_ded_pct}%`, `₹ ${g.total_payout}`, `₹ ${g.outstandingAdvance}`,
         g.isAdvanceRisk ? 'HIGH RISK' : (g.outstandingAdvance > 0 ? 'Active Advance' : 'Clear')
       ])
     };
@@ -1025,13 +1025,13 @@ const reportsModule = {
     container.innerHTML = `
       <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-bottom: 20px;">
         <div class="rep-kpi-card">
-          <div class="rep-kpi-header"><span class="rep-kpi-title">Active Planters</span><span>👥</span></div>
+          <div class="rep-kpi-header"><span class="rep-kpi-title">Active Planters</span><span style="color: var(--accent-emerald);"><i class="fas fa-users"></i></span></div>
           <div class="rep-kpi-value mono" style="color: var(--accent-emerald);">${activeGrowersList.length} <span style="font-size: 13px; color: var(--text-muted);">/ ${growers.length}</span></div>
           <div class="rep-kpi-sub">Supplied leaf this period</div>
         </div>
 
         <div class="rep-kpi-card">
-          <div class="rep-kpi-header"><span class="rep-kpi-title">Average Agency Ded</span><span>🍂</span></div>
+          <div class="rep-kpi-header"><span class="rep-kpi-title">Average Agency Ded</span><span style="color: #f59e0b;"><i class="fas fa-leaf"></i></span></div>
           <div class="rep-kpi-value mono" style="color: #f59e0b;">
             ${activeGrowersList.length > 0 ? (activeGrowersList.reduce((s, g) => s + parseFloat(g.avg_ded_pct), 0) / activeGrowersList.length).toFixed(1) : 0}%
           </div>
@@ -1039,7 +1039,7 @@ const reportsModule = {
         </div>
 
         <div class="rep-kpi-card">
-          <div class="rep-kpi-header"><span class="rep-kpi-title">Advance Risk Alerts</span><span>⚠️</span></div>
+          <div class="rep-kpi-header"><span class="rep-kpi-title">Advance Risk Alerts</span><span style="color: ${riskGrowersList.length > 0 ? '#ef4444' : 'var(--accent-emerald)'};"><i class="fas fa-exclamation-triangle"></i></span></div>
           <div class="rep-kpi-value mono" style="color: ${riskGrowersList.length > 0 ? '#ef4444' : 'var(--accent-emerald)'};">
             ${riskGrowersList.length} Growers
           </div>
@@ -1047,9 +1047,9 @@ const reportsModule = {
         </div>
 
         <div class="rep-kpi-card">
-          <div class="rep-kpi-header"><span class="rep-kpi-title">Total Planter Dues</span><span>💰</span></div>
+          <div class="rep-kpi-header"><span class="rep-kpi-title">Total Planter Dues</span><span style="color: #3b82f6;"><i class="fas fa-coins"></i></span></div>
           <div class="rep-kpi-value mono" style="color: #3b82f6;">
-            ₹${growers.reduce((s, g) => s + g.total_payout, 0).toLocaleString('en-IN')}
+            ₹ ${growers.reduce((s, g) => s + g.total_payout, 0).toLocaleString('en-IN')}
           </div>
           <div class="rep-kpi-sub">Gross earnings in period</div>
         </div>
@@ -1058,7 +1058,7 @@ const reportsModule = {
       ${riskGrowersList.length > 0 ? `
         <div style="background: rgba(239, 68, 68, 0.08); border: 1.5px solid #ef4444; border-radius: 12px; padding: 16px 20px; margin-bottom: 20px;">
           <div style="font-size: 13px; font-weight: 800; color: #ef4444; display: flex; align-items: center; gap: 8px; margin-bottom: 6px;">
-            <span>⚠️</span> ADVANCE EXPOSURE RISK: ${riskGrowersList.length} Planters with Critical Balances
+            <span><i class="fas fa-exclamation-triangle"></i></span> ADVANCE EXPOSURE RISK: ${riskGrowersList.length} Planters with Critical Balances
           </div>
           <div style="font-size: 12px; color: var(--text-secondary); margin-bottom: 10px;">
             The following growers have outstanding advance loans that significantly exceed their current delivery earnings:
@@ -1066,7 +1066,7 @@ const reportsModule = {
           <div style="display: flex; flex-wrap: wrap; gap: 8px;">
             ${riskGrowersList.map(r => `
               <span style="background: var(--bg-card); border: 1px solid rgba(239, 68, 68, 0.4); border-radius: 6px; padding: 4px 10px; font-size: 11px;">
-                <strong>${this.escapeHtml(r.name)}</strong>: <span class="mono" style="color: #ef4444; font-weight: 700;">₹${r.outstandingAdvance.toLocaleString('en-IN')} advance</span> vs ₹${r.total_payout.toLocaleString('en-IN')} leaf
+                <strong>${this.escapeHtml(r.name)}</strong>: <span class="mono" style="color: #ef4444; font-weight: 700;">₹ ${r.outstandingAdvance.toLocaleString('en-IN')} advance</span> vs ₹ ${r.total_payout.toLocaleString('en-IN')} leaf
               </span>
             `).join('')}
           </div>
@@ -1076,7 +1076,7 @@ const reportsModule = {
       <div style="background: var(--bg-card); border-radius: 12px; border: 1px solid var(--border-subtle); overflow: hidden;">
         <div style="padding: 16px 20px; border-bottom: 1px solid var(--border-subtle); display: flex; justify-content: space-between; align-items: center;">
           <div>
-            <div style="font-size: 14px; font-weight: 800; color: var(--text-primary);">👥 Small Tea Growers Volume & Quality Ranking</div>
+            <div style="font-size: 14px; font-weight: 800; color: var(--text-primary);"><i class="fas fa-users"></i> Small Tea Growers Volume & Quality Ranking</div>
             <div style="font-size: 11px; color: var(--text-muted);">Ranked by net green leaf volume supplied</div>
           </div>
         </div>
@@ -1122,10 +1122,10 @@ const reportsModule = {
                       <span class="rep-badge ${dedClass} mono">${g.avg_ded_pct}%</span>
                     </td>
                     <td style="padding: 10px 14px; text-align: right; font-weight: 700; color: #3b82f6;" class="mono">
-                      ₹${g.total_payout.toLocaleString('en-IN')}
+                      ₹ ${g.total_payout.toLocaleString('en-IN')}
                     </td>
                     <td style="padding: 10px 14px; text-align: right; font-weight: 700; color: ${g.outstandingAdvance > 0 ? '#f59e0b' : 'var(--text-muted)'};" class="mono">
-                      ${g.outstandingAdvance > 0 ? `₹${g.outstandingAdvance.toLocaleString('en-IN')}` : 'Nil'}
+                      ${g.outstandingAdvance > 0 ? `₹ ${g.outstandingAdvance.toLocaleString('en-IN')}` : 'Nil'}
                     </td>
                     <td style="padding: 10px 14px; text-align: center;">
                       <button type="button" class="btn btn-secondary btn-sm" style="height: 26px; padding: 0 8px; font-size: 11px;" onclick="reportsModule.selectGrowerAndInspect('${g.id}')">
@@ -1173,7 +1173,7 @@ const reportsModule = {
       title: `Planter Ledger - ${owner?.name} - ${periodLabel}`,
       headers: ['Date', 'Gross (kg)', 'Ded %', 'Net (kg)', 'Rate (₹)', 'Amount (₹)'],
       rows: rows.map(r => [
-        r.date, r.gross_weight_kg, `${r.bag_weight_kg}%`, r.net_weight_kg, `₹${r.rate_per_kg}`, `₹${r.amount}`
+        r.date, r.gross_weight_kg, `${r.bag_weight_kg}%`, r.net_weight_kg, `₹ ${r.rate_per_kg}`, `₹ ${r.amount}`
       ])
     };
 
@@ -1181,11 +1181,11 @@ const reportsModule = {
       <div style="background: var(--bg-card); border-radius: 12px; padding: 20px; border: 1px solid var(--border-subtle); margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px;">
         <div>
           <button type="button" class="btn btn-secondary btn-sm" style="margin-bottom: 8px;" onclick="reportsModule.selectGrowerAndInspect('ALL')">
-            ← Back to All Planters
+            <i class="fas fa-arrow-left"></i> Back to All Planters
           </button>
           <div style="font-size: 18px; font-weight: 800; color: var(--text-primary);">${this.escapeHtml(owner?.name)}</div>
           <div style="font-size: 12px; color: var(--text-muted); margin-top: 2px;">
-            📞 +91 ${owner?.phone || '—'} &bull; 📍 ${owner?.address || 'No address specified'}
+            <i class="fas fa-phone-alt"></i> +91 ${owner?.phone || '—'} &bull; <i class="fas fa-map-marker-alt"></i> ${owner?.address || 'No address specified'}
           </div>
         </div>
         <div style="display: flex; gap: 14px;">
@@ -1195,11 +1195,11 @@ const reportsModule = {
           </div>
           <div style="background: var(--bg-input); padding: 10px 16px; border-radius: 8px; text-align: right;">
             <div style="font-size: 10px; color: var(--text-muted); text-transform: uppercase;">Total Earnings</div>
-            <div class="mono" style="font-size: 16px; font-weight: 800; color: #3b82f6;">₹${Math.round(totalAmt).toLocaleString('en-IN')}</div>
+            <div class="mono" style="font-size: 16px; font-weight: 800; color: #3b82f6;">₹ ${Math.round(totalAmt).toLocaleString('en-IN')}</div>
           </div>
           <div style="background: var(--bg-input); padding: 10px 16px; border-radius: 8px; text-align: right;">
             <div style="font-size: 10px; color: var(--text-muted); text-transform: uppercase;">Pending Advance</div>
-            <div class="mono" style="font-size: 16px; font-weight: 800; color: #f59e0b;">₹${outstanding.toLocaleString('en-IN')}</div>
+            <div class="mono" style="font-size: 16px; font-weight: 800; color: #f59e0b;">₹ ${outstanding.toLocaleString('en-IN')}</div>
           </div>
         </div>
       </div>
@@ -1227,8 +1227,8 @@ const reportsModule = {
                 <td style="padding: 10px 14px; text-align: right;" class="mono">${Math.round(r.gross_weight_kg)} kg</td>
                 <td style="padding: 10px 14px; text-align: right; color: #ef4444;" class="mono">${r.bag_weight_kg}%</td>
                 <td style="padding: 10px 14px; text-align: right; font-weight: 700; color: var(--accent-emerald);" class="mono">${Math.round(r.net_weight_kg)} kg</td>
-                <td style="padding: 10px 14px; text-align: right;" class="mono">₹${r.rate_per_kg}</td>
-                <td style="padding: 10px 14px; text-align: right; font-weight: 700; color: #3b82f6;" class="mono">₹${Math.round(r.amount).toLocaleString('en-IN')}</td>
+                <td style="padding: 10px 14px; text-align: right;" class="mono">₹ ${r.rate_per_kg}</td>
+                <td style="padding: 10px 14px; text-align: right; font-weight: 700; color: #3b82f6;" class="mono">₹ ${Math.round(r.amount).toLocaleString('en-IN')}</td>
               </tr>
             `).join('')}
           </tbody>
@@ -1288,30 +1288,30 @@ const reportsModule = {
       headers: ['Factory Name', 'Shipments', 'Gross (kg)', 'Factory Ded %', 'Accepted Net (kg)', 'Average Rate (₹/kg)', 'Total Realization (₹)'],
       rows: factList.map(f => [
         f.name, f.shipments_count, f.gross, `${f.dedPct.toFixed(1)}%`,
-        f.net, `₹${f.avgRate.toFixed(2)}`, `₹${f.revenue}`
+        f.net, `₹ ${f.avgRate.toFixed(2)}`, `₹ ${f.revenue}`
       ])
     };
 
     container.innerHTML = `
       <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; margin-bottom: 22px;">
         <div class="rep-kpi-card">
-          <div class="rep-kpi-header"><span class="rep-kpi-title">Delivered Leaf Net</span><span>🏭</span></div>
+          <div class="rep-kpi-header"><span class="rep-kpi-title">Delivered Leaf Net</span><span style="color: #3b82f6;"><i class="fas fa-industry"></i></span></div>
           <div class="rep-kpi-value mono" style="color: #3b82f6;">${totalFactNet.toLocaleString('en-IN')} kg</div>
           <div class="rep-kpi-sub">Across ${activeFactories.length} processing factories</div>
         </div>
 
         <div class="rep-kpi-card">
-          <div class="rep-kpi-header"><span class="rep-kpi-title">Best Realization Factory</span><span>🏆</span></div>
+          <div class="rep-kpi-header"><span class="rep-kpi-title">Best Realization Factory</span><span style="color: #f59e0b;"><i class="fas fa-trophy"></i></span></div>
           <div class="rep-kpi-value mono" style="color: var(--accent-emerald); font-size: 18px;">
             ${bestRateFactory ? this.escapeHtml(bestRateFactory.name) : '—'}
           </div>
-          <div class="rep-kpi-sub">Avg Rate: <strong>₹${bestRateFactory ? bestRateFactory.avgRate.toFixed(2) : '0.00'}/kg</strong></div>
+          <div class="rep-kpi-sub">Avg Rate: <strong>₹ ${bestRateFactory ? bestRateFactory.avgRate.toFixed(2) : '0.00'}/kg</strong></div>
         </div>
 
         <div class="rep-kpi-card">
-          <div class="rep-kpi-header"><span class="rep-kpi-title">Total Factory Revenue</span><span>💰</span></div>
+          <div class="rep-kpi-header"><span class="rep-kpi-title">Total Factory Revenue</span><span style="color: var(--accent-emerald);"><i class="fas fa-coins"></i></span></div>
           <div class="rep-kpi-value mono" style="color: var(--accent-emerald);">
-            ₹${factList.reduce((sum, f) => sum + f.revenue, 0).toLocaleString('en-IN')}
+            ₹ ${factList.reduce((sum, f) => sum + f.revenue, 0).toLocaleString('en-IN')}
           </div>
           <div class="rep-kpi-sub">Billed green leaf value</div>
         </div>
@@ -1320,7 +1320,7 @@ const reportsModule = {
       <div style="background: var(--bg-card); border-radius: 12px; border: 1px solid var(--border-subtle); overflow: hidden;">
         <div style="padding: 16px 20px; border-bottom: 1px solid var(--border-subtle); display: flex; justify-content: space-between; align-items: center;">
           <div>
-            <div style="font-size: 14px; font-weight: 800; color: var(--text-primary);">🏭 Bought-Leaf Factory Comparative Matrix</div>
+            <div style="font-size: 14px; font-weight: 800; color: var(--text-primary);"><i class="fas fa-industry"></i> Bought-Leaf Factory Comparative Matrix</div>
             <div style="font-size: 11px; color: var(--text-muted);">Compare price realization, deduction harshness, and supply volume</div>
           </div>
         </div>
@@ -1365,10 +1365,10 @@ const reportsModule = {
                     ${f.net.toLocaleString('en-IN')} kg
                   </td>
                   <td style="padding: 10px 14px; text-align: right; font-weight: 800; color: var(--accent-emerald);" class="mono">
-                    ₹${f.avgRate.toFixed(2)} /kg
+                    ₹ ${f.avgRate.toFixed(2)} /kg
                   </td>
                   <td style="padding: 10px 14px; text-align: right; font-weight: 800; color: var(--text-primary);" class="mono">
-                    ₹${f.revenue.toLocaleString('en-IN')}
+                    ₹ ${f.revenue.toLocaleString('en-IN')}
                   </td>
                 </tr>
               `).join('')}
@@ -1408,7 +1408,13 @@ const reportsModule = {
     const overheadPct = factRevenue > 0 ? ((totalSpent / factRevenue) * 100) : 0;
 
     const ICONS = {
-      Fuel: '⛽', Repair: '🔧', Rent: '🏠', Labor: '👷', Chemical: '🧪', Food: '🍱', Other: '📦'
+      Fuel: '<i class="fas fa-gas-pump"></i>',
+      Repair: '<i class="fas fa-wrench"></i>',
+      Rent: '<i class="fas fa-building"></i>',
+      Labor: '<i class="fas fa-users"></i>',
+      Chemical: '<i class="fas fa-flask"></i>',
+      Food: '<i class="fas fa-utensils"></i>',
+      Other: '<i class="fas fa-box"></i>'
     };
 
     const catSums = {};
@@ -1450,38 +1456,38 @@ const reportsModule = {
       <!-- Smart Advisory Banner -->
       <div class="rep-insight-banner">
         <div class="rep-insight-title" style="font-weight: 800; font-size: 14px; margin-bottom: 6px; color: var(--text-primary); display: flex; align-items: center; gap: 8px;">
-          <span>🧾</span> Operational Cost Audit & Overheads Intelligence (${periodLabel})
+          <span><i class="fas fa-receipt"></i></span> Operational Cost Audit & Overheads Intelligence (${periodLabel})
         </div>
         <div style="font-size: 12.5px; color: var(--text-secondary); line-height: 1.5;">
-          Total operational overheads logged: <strong class="mono" style="color: #ef4444;">₹${Math.round(totalSpent).toLocaleString('en-IN')}</strong> across <strong>${expensesList.length}</strong> transactions.
-          ${topCat !== 'N/A' ? `Primary cost driver is <strong>${ICONS[topCat] || '📦'} ${topCat}</strong> representing <strong class="mono">${topPct.toFixed(1)}%</strong> of the operational budget.` : ''}
-          ${netLeaf > 0 ? ` Operational overhead impact is <strong class="mono">₹${costPerKg.toFixed(2)}</strong> per kg of green leaf collected (${overheadPct.toFixed(1)}% of factory turnover).` : ''}
+          Total operational overheads logged: <strong class="mono" style="color: #ef4444;">₹ ${Math.round(totalSpent).toLocaleString('en-IN')}</strong> across <strong>${expensesList.length}</strong> transactions.
+          ${topCat !== 'N/A' ? `Primary cost driver is <strong>${ICONS[topCat] || '<i class="fas fa-box"></i>'} ${topCat}</strong> representing <strong class="mono">${topPct.toFixed(1)}%</strong> of the operational budget.` : ''}
+          ${netLeaf > 0 ? ` Operational overhead impact is <strong class="mono">₹ ${costPerKg.toFixed(2)}</strong> per kg of green leaf collected (${overheadPct.toFixed(1)}% of factory turnover).` : ''}
         </div>
       </div>
 
       <!-- Executive KPI Cards -->
       <div class="rep-kpi-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-bottom: 22px;">
         <div class="rep-kpi-card">
-          <div class="rep-kpi-header"><span class="rep-kpi-title">Total Overheads</span><span class="rep-kpi-icon">💸</span></div>
-          <div class="rep-kpi-value mono" style="color: #ef4444;">₹${Math.round(totalSpent).toLocaleString('en-IN')}</div>
+          <div class="rep-kpi-header"><span class="rep-kpi-title">Total Overheads</span><span class="rep-kpi-icon"><i class="fas fa-money-bill-wave"></i></span></div>
+          <div class="rep-kpi-value mono" style="color: #ef4444;">₹ ${Math.round(totalSpent).toLocaleString('en-IN')}</div>
           <div class="rep-kpi-sub">${expensesList.length} transaction${expensesList.length === 1 ? '' : 's'} logged</div>
         </div>
 
         <div class="rep-kpi-card">
-          <div class="rep-kpi-header"><span class="rep-kpi-title">Top Cost Driver</span><span class="rep-kpi-icon">${ICONS[topCat] || '📊'}</span></div>
+          <div class="rep-kpi-header"><span class="rep-kpi-title">Top Cost Driver</span><span class="rep-kpi-icon">${ICONS[topCat] || '<i class="fas fa-chart-pie"></i>'}</span></div>
           <div class="rep-kpi-value" style="font-size: 18px; color: var(--text-primary);">${topCat !== 'N/A' ? `${ICONS[topCat] || ''} ${topCat}` : 'None'}</div>
-          <div class="rep-kpi-sub">${topCat !== 'N/A' ? `₹${Math.round(topAmt).toLocaleString('en-IN')} (${topPct.toFixed(1)}%)` : 'No expense data'}</div>
+          <div class="rep-kpi-sub">${topCat !== 'N/A' ? `₹ ${Math.round(topAmt).toLocaleString('en-IN')} (${topPct.toFixed(1)}%)` : 'No expense data'}</div>
         </div>
 
         <div class="rep-kpi-card">
-          <div class="rep-kpi-header"><span class="rep-kpi-title">Overhead / Kg Leaf</span><span class="rep-kpi-icon">🌱</span></div>
-          <div class="rep-kpi-value mono" style="color: ${costPerKg > 2.5 ? '#ef4444' : 'var(--accent-emerald)'};">₹${costPerKg.toFixed(2)} <span style="font-size: 12px; font-weight: 600;">/kg</span></div>
+          <div class="rep-kpi-header"><span class="rep-kpi-title">Overhead / Kg Leaf</span><span class="rep-kpi-icon"><i class="fas fa-seedling"></i></span></div>
+          <div class="rep-kpi-value mono" style="color: ${costPerKg > 2.5 ? '#ef4444' : 'var(--accent-emerald)'};">₹ ${costPerKg.toFixed(2)} <span style="font-size: 12px; font-weight: 600;">/kg</span></div>
           <div class="rep-kpi-sub">${netLeaf > 0 ? `Across ${Math.round(netLeaf).toLocaleString('en-IN')} kg leaf` : 'No leaf intake in period'}</div>
         </div>
 
         <div class="rep-kpi-card">
-          <div class="rep-kpi-header"><span class="rep-kpi-title">Daily Run Rate</span><span class="rep-kpi-icon">📅</span></div>
-          <div class="rep-kpi-value mono" style="color: #3b82f6;">₹${dailyRunRate.toLocaleString('en-IN')}</div>
+          <div class="rep-kpi-header"><span class="rep-kpi-title">Daily Run Rate</span><span class="rep-kpi-icon"><i class="fas fa-calendar-alt"></i></span></div>
+          <div class="rep-kpi-value mono" style="color: #3b82f6;">₹ ${dailyRunRate.toLocaleString('en-IN')}</div>
           <div class="rep-kpi-sub">Avg across ${dates.size} operational day${dates.size === 1 ? '' : 's'}</div>
         </div>
       </div>
@@ -1490,7 +1496,7 @@ const reportsModule = {
       <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; margin-bottom: 22px;">
         <!-- Left: Category Progress Bars -->
         <div style="background: var(--bg-card); border-radius: 12px; padding: 20px; border: 1px solid var(--border-subtle);">
-          <div style="font-size: 14px; font-weight: 800; color: var(--text-primary); margin-bottom: 4px;">📊 Cost Center Distribution</div>
+          <div style="font-size: 14px; font-weight: 800; color: var(--text-primary); margin-bottom: 4px;"><i class="fas fa-chart-pie"></i> Cost Center Distribution</div>
           <div style="font-size: 11px; color: var(--text-muted); margin-bottom: 16px;">Breakdown of operational spend by category</div>
           <div style="display: flex; flex-direction: column; gap: 12px;">
             ${sortedCats.length === 0 ? '<div style="color: var(--text-muted); font-size: 12px; padding: 20px 0; text-align: center;">No expenses recorded for this period.</div>' : sortedCats.map(cat => {
@@ -1499,8 +1505,8 @@ const reportsModule = {
               return `
                 <div>
                   <div style="display: flex; justify-content: space-between; align-items: center; font-size: 12.5px; margin-bottom: 4px;">
-                    <span style="font-weight: 700; color: var(--text-primary);">${ICONS[cat] || '📦'} ${cat} <span style="font-size: 11px; color: var(--text-muted); font-weight: normal;">(${catCounts[cat]} entries)</span></span>
-                    <span class="mono" style="font-weight: 800; color: var(--text-primary);">₹${Math.round(amt).toLocaleString('en-IN')} <span style="font-size: 11px; color: var(--text-muted); font-weight: normal;">(${pct.toFixed(1)}%)</span></span>
+                    <span style="font-weight: 700; color: var(--text-primary);">${ICONS[cat] || '<i class="fas fa-box"></i>'} ${cat} <span style="font-size: 11px; color: var(--text-muted); font-weight: normal;">(${catCounts[cat]} entries)</span></span>
+                    <span class="mono" style="font-weight: 800; color: var(--text-primary);">₹ ${Math.round(amt).toLocaleString('en-IN')} <span style="font-size: 11px; color: var(--text-muted); font-weight: normal;">(${pct.toFixed(1)}%)</span></span>
                   </div>
                   <div style="background: var(--bg-input); height: 8px; border-radius: 4px; overflow: hidden;">
                     <div style="background: ${cat === 'Fuel' ? '#f59e0b' : cat === 'Labor' ? '#3b82f6' : cat === 'Repair' ? '#ef4444' : cat === 'Chemical' ? '#8b5cf6' : 'var(--accent-emerald)'}; width: ${Math.min(100, Math.max(2, pct))}%; height: 100%; border-radius: 4px; transition: width 0.3s ease;"></div>
@@ -1514,33 +1520,33 @@ const reportsModule = {
         <!-- Right: Operational Efficiency Summary -->
         <div style="background: var(--bg-card); border-radius: 12px; padding: 20px; border: 1px solid var(--border-subtle); display: flex; flex-direction: column; justify-content: space-between;">
           <div>
-            <div style="font-size: 14px; font-weight: 800; color: var(--text-primary); margin-bottom: 4px;">⚖️ Operational Burden Breakdown</div>
+            <div style="font-size: 14px; font-weight: 800; color: var(--text-primary); margin-bottom: 4px;"><i class="fas fa-balance-scale"></i> Operational Burden Breakdown</div>
             <div style="font-size: 11px; color: var(--text-muted); margin-bottom: 16px;">Relation to gross margin & tea revenue</div>
             <div style="display: flex; flex-direction: column; gap: 10px; font-size: 13px;">
               <div style="display: flex; justify-content: space-between; align-items: center;">
-                <span style="color: var(--text-secondary);">🏭 Total Factory Realization:</span>
-                <span class="mono" style="font-weight: 700; color: var(--text-primary);">₹${Math.round(factRevenue).toLocaleString('en-IN')}</span>
+                <span style="color: var(--text-secondary);"><i class="fas fa-industry"></i> Total Factory Realization:</span>
+                <span class="mono" style="font-weight: 700; color: var(--text-primary);">₹ ${Math.round(factRevenue).toLocaleString('en-IN')}</span>
               </div>
               <div style="display: flex; justify-content: space-between; align-items: center;">
-                <span style="color: var(--text-secondary);">🌱 Total Green Leaf Intake:</span>
+                <span style="color: var(--text-secondary);"><i class="fas fa-seedling"></i> Total Green Leaf Intake:</span>
                 <span class="mono" style="font-weight: 700; color: var(--text-primary);">${Math.round(netLeaf).toLocaleString('en-IN')} kg</span>
               </div>
               <div style="display: flex; justify-content: space-between; align-items: center; border-top: 1px dashed var(--border-subtle); padding-top: 6px;">
-                <span style="color: var(--text-secondary);">💸 Operational Overheads:</span>
-                <span class="mono" style="font-weight: 800; color: #ef4444;">₹${Math.round(totalSpent).toLocaleString('en-IN')}</span>
+                <span style="color: var(--text-secondary);"><i class="fas fa-money-bill-wave"></i> Operational Overheads:</span>
+                <span class="mono" style="font-weight: 800; color: #ef4444;">₹ ${Math.round(totalSpent).toLocaleString('en-IN')}</span>
               </div>
               <div style="display: flex; justify-content: space-between; align-items: center;">
-                <span style="color: var(--text-secondary);">📉 Overhead Burden % of Revenue:</span>
+                <span style="color: var(--text-secondary);"><i class="fas fa-chart-line"></i> Overhead Burden % of Revenue:</span>
                 <span class="mono" style="font-weight: 700; color: ${overheadPct > 15 ? '#ef4444' : '#3b82f6'};">${overheadPct.toFixed(1)}%</span>
               </div>
               <div style="display: flex; justify-content: space-between; align-items: center; border-top: 2px solid var(--border-subtle); padding-top: 8px;">
                 <span style="font-weight: 800; color: var(--text-primary);">Cost / Kg Handled:</span>
-                <span class="mono" style="font-weight: 800; font-size: 15px; color: ${costPerKg > 2.5 ? '#ef4444' : 'var(--accent-emerald)'};">₹${costPerKg.toFixed(2)} /kg</span>
+                <span class="mono" style="font-weight: 800; font-size: 15px; color: ${costPerKg > 2.5 ? '#ef4444' : 'var(--accent-emerald)'};">₹ ${costPerKg.toFixed(2)} /kg</span>
               </div>
             </div>
           </div>
           <div style="margin-top: 16px; padding: 10px 12px; background: var(--bg-input); border-radius: 8px; font-size: 11px; color: var(--text-secondary);">
-            💡 <strong>Industry Benchmark:</strong> Sustainable smallholder collection agency overhead typically runs between ₹0.50 - ₹1.80 per kg of green leaf.
+            <i class="fas fa-lightbulb" style="color: #f59e0b;"></i> <strong>Industry Benchmark:</strong> Sustainable smallholder collection agency overhead typically runs between ₹ 0.50 - ₹ 1.80 per kg of green leaf.
           </div>
         </div>
       </div>
@@ -1549,12 +1555,12 @@ const reportsModule = {
       <div style="background: var(--bg-card); border-radius: 12px; border: 1px solid var(--border-subtle); overflow: hidden;">
         <div style="padding: 16px 20px; border-bottom: 1px solid var(--border-subtle); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
           <div>
-            <div style="font-size: 14px; font-weight: 800; color: var(--text-primary);">🧾 Itemized Operational Expense Ledger</div>
+            <div style="font-size: 14px; font-weight: 800; color: var(--text-primary);"><i class="fas fa-receipt"></i> Itemized Operational Expense Ledger</div>
             <div style="font-size: 11px; color: var(--text-muted);">${expensesList.length} verified transactions for ${periodLabel}</div>
           </div>
           <div style="display: flex; gap: 8px;">
-            <button type="button" class="btn btn-secondary btn-sm" style="font-size: 11.5px; height: 32px; padding: 0 12px;" onclick="reportsModule.exportCSV()">📥 Download CSV</button>
-            <button type="button" class="btn btn-primary btn-sm" style="font-size: 11.5px; height: 32px; padding: 0 12px;" onclick="reportsModule.exportPDF()">📄 Print / PDF</button>
+            <button type="button" class="btn btn-secondary btn-sm" style="font-size: 11.5px; height: 32px; padding: 0 12px;" onclick="reportsModule.exportCSV()"><i class="fas fa-file-csv"></i> Download CSV</button>
+            <button type="button" class="btn btn-primary btn-sm" style="font-size: 11.5px; height: 32px; padding: 0 12px;" onclick="reportsModule.exportPDF()"><i class="fas fa-print"></i> Print / PDF</button>
           </div>
         </div>
 
@@ -1580,13 +1586,13 @@ const reportsModule = {
                   <tr style="border-bottom: 1px solid var(--border-subtle); transition: background 0.15s ease;">
                     <td style="padding: 10px 14px;" class="mono">${e.date || '—'}</td>
                     <td style="padding: 10px 14px; font-weight: 700; color: var(--text-primary);">
-                      ${ICONS[e.category] || '📦'} ${this.escapeHtml(e.category || 'Other')}
+                      ${ICONS[e.category] || '<i class="fas fa-box"></i>'} ${this.escapeHtml(e.category || 'Other')}
                     </td>
                     <td style="padding: 10px 14px; color: var(--text-secondary);">
                       ${this.escapeHtml(e.notes || '—')}
                     </td>
                     <td style="padding: 10px 14px; text-align: right; font-weight: 800; color: #ef4444;" class="mono">
-                      ₹${Math.round(e.amount || 0).toLocaleString('en-IN')}
+                      ₹ ${Math.round(e.amount || 0).toLocaleString('en-IN')}
                     </td>
                     <td style="padding: 10px 14px; text-align: right; color: var(--text-muted);" class="mono">
                       ${pct.toFixed(1)}%
@@ -1601,7 +1607,7 @@ const reportsModule = {
                   Total Operational Spend (${periodLabel}):
                 </td>
                 <td style="padding: 12px 14px; text-align: right; color: #ef4444; font-size: 14px;" class="mono">
-                  ₹${Math.round(totalSpent).toLocaleString('en-IN')}
+                  ₹ ${Math.round(totalSpent).toLocaleString('en-IN')}
                 </td>
                 <td style="padding: 12px 14px; text-align: right; color: var(--text-primary);" class="mono">
                   100%
@@ -1716,7 +1722,7 @@ const reportsModule = {
 
     if (app.showDocumentPreview) {
       app.showDocumentPreview({
-        title: `📈 Report Preview: ${tabTitle}`,
+        title: `Report Preview: ${tabTitle}`,
         subtitle: `Executive Intelligence Report • ${periodText || 'Current Season'}`,
         html,
         defaultFilename: safeFilename

@@ -11,7 +11,7 @@ const workersModule = {
   attendanceMap: {}, // worker_id -> attendance_row
   payoutsList: [],
   profileWorkerId: null,
-  profileCalYear: new Date().getFullYear(),
+  profileCalYear: (window.app?.getBusinessYear ? window.app.getBusinessYear() : new Date().getFullYear()),
   profileCalMonth: new Date().getMonth(),
   profileSubTab: 'calendar',
 
@@ -444,7 +444,7 @@ const workersModule = {
       if (isPaid) paidWageTotal += wageEarned;
 
       const isTemp = w.worker_type === 'temporary';
-      const rateLabel = isTemp ? `₹${w.rate}/day` : `₹${w.rate}/mo`;
+      const rateLabel = isTemp ? `₹ ${w.rate}/day` : `₹ ${w.rate}/mo`;
       const typeBadge = isTemp 
         ? `<span style="font-size: 10.5px; font-weight: 700; color: var(--accent-amber); background: rgba(245, 158, 11, 0.12); border: 1px solid rgba(245, 158, 11, 0.25); padding: 2px 7px; border-radius: 4px; white-space: nowrap;">Daily Wage</span>`
         : `<span style="font-size: 10.5px; font-weight: 700; color: #818cf8; background: rgba(99, 102, 241, 0.12); border: 1px solid rgba(99, 102, 241, 0.25); padding: 2px 7px; border-radius: 4px; white-space: nowrap;">Monthly Staff</span>`;
@@ -638,7 +638,7 @@ const workersModule = {
         ? `<span style="font-size: 10px; font-weight: 700; color: #10b981; background: rgba(16, 185, 129, 0.14); padding: 2px 6px; border-radius: 4px;">Active</span>`
         : `<span style="font-size: 10px; font-weight: 700; color: #ef4444; background: rgba(239, 68, 68, 0.14); padding: 2px 6px; border-radius: 4px;">Inactive</span>`;
 
-      const rateText = isTemp ? `₹${w.rate} / day` : `₹${w.rate} / mo`;
+      const rateText = isTemp ? `₹ ${w.rate} / day` : `₹ ${w.rate} / mo`;
       const rowBg = idx % 2 === 0 ? 'var(--bg-input)' : 'transparent';
 
       html += `
@@ -751,7 +751,7 @@ const workersModule = {
       }
 
       const rateEl = document.getElementById('profRate');
-      if (rateEl) rateEl.innerText = `₹${w.rate}${w.worker_type === 'temporary' ? ' / day' : ' / month'}`;
+      if (rateEl) rateEl.innerText = `₹ ${w.rate}${w.worker_type === 'temporary' ? ' / day' : ' / month'}`;
 
       // 4. Global KPI Counters in Header Bar
       const kpiDays = document.getElementById('profStatDays');
@@ -988,12 +988,12 @@ const workersModule = {
             cellBorder = '1px solid rgba(16, 185, 129, 0.45)';
             cellBg = 'rgba(16, 185, 129, 0.09)';
             statusBadge = `<span style="font-size: 9.5px; font-weight: 800; background: #10b981; color: #fff; padding: 1px 5px; border-radius: 4px;">P</span>`;
-            wageHtml = `<div style="font-size: 11px; font-weight: 800; color: var(--accent-emerald-light); font-family: var(--font-mono); margin-top: 2px;">₹${Math.round(wEarned)}</div>`;
+            wageHtml = `<div style="font-size: 11px; font-weight: 800; color: var(--accent-emerald-light); font-family: var(--font-mono); margin-top: 2px;">₹ ${Math.round(wEarned)}</div>`;
           } else if (att.status === 'half_day') {
             cellBorder = '1px solid rgba(245, 158, 11, 0.45)';
             cellBg = 'rgba(245, 158, 11, 0.09)';
             statusBadge = `<span style="font-size: 9.5px; font-weight: 800; background: #f59e0b; color: #fff; padding: 1px 5px; border-radius: 4px;">H</span>`;
-            wageHtml = `<div style="font-size: 11px; font-weight: 800; color: var(--accent-amber); font-family: var(--font-mono); margin-top: 2px;">₹${Math.round(wEarned)}</div>`;
+            wageHtml = `<div style="font-size: 11px; font-weight: 800; color: var(--accent-amber); font-family: var(--font-mono); margin-top: 2px;">₹ ${Math.round(wEarned)}</div>`;
           } else if (att.status === 'absent') {
             cellBorder = '1px solid rgba(239, 68, 68, 0.35)';
             cellBg = 'rgba(239, 68, 68, 0.06)';
@@ -1299,13 +1299,13 @@ const workersModule = {
         } else if (paidAlready > 0) {
           actionHtml = `
             <button type="button" class="btn btn-primary btn-sm" style="font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 6px; background: #f59e0b; border-color: #f59e0b;" onclick="workersModule.openPayoutModal('${w.id}', ${netPayable}, '${isTemp ? 'daily_wage' : 'monthly_salary'}')">
-              Pay Balance ₹${Math.round(netPayable)}
+              Pay Balance ₹ ${Math.round(netPayable)}
             </button>
           `;
         } else {
           actionHtml = `
             <button type="button" class="btn btn-primary btn-sm" style="font-size: 11px; font-weight: 700; padding: 4px 10px; border-radius: 6px;" onclick="workersModule.openPayoutModal('${w.id}', ${netPayable}, '${isTemp ? 'daily_wage' : 'monthly_salary'}')">
-              Disburse ₹${Math.round(netPayable)}
+              Disburse ₹ ${Math.round(netPayable)}
             </button>
           `;
         }
@@ -1321,7 +1321,7 @@ const workersModule = {
 
             <div>
               <div style="font-weight: 700; font-size: 11.5px; color: ${isTemp ? 'var(--accent-amber)' : '#818cf8'};">${isTemp ? 'Daily Wage' : 'Monthly Staff'}</div>
-              <div style="font-size: 11px; font-family: var(--font-mono); color: var(--text-secondary);">₹${w.rate}${isTemp ? '/d' : '/m'}</div>
+              <div style="font-size: 11px; font-family: var(--font-mono); color: var(--text-secondary);">₹ ${w.rate}${isTemp ? '/d' : '/m'}</div>
             </div>
 
             <div style="text-align: center; font-weight: 700; font-family: var(--font-mono); color: var(--accent-emerald-light);">
@@ -1362,7 +1362,7 @@ const workersModule = {
     const activeWorkers = this.workersList.filter(w => w.status === 'active');
     sel.innerHTML = activeWorkers.map(w => `
       <option value="${w.id}" data-rate="${w.rate}" data-type="${w.worker_type}" ${w.id === defaultWorkerId ? 'selected' : ''}>
-        ${w.name} (${w.worker_type === 'temporary' ? 'Daily Wage' : 'Monthly Salary'} • ₹${w.rate})
+        ${w.name} (${w.worker_type === 'temporary' ? 'Daily Wage' : 'Monthly Salary'} • ₹ ${w.rate})
       </option>
     `).join('');
 
@@ -1423,7 +1423,7 @@ const workersModule = {
     }
 
     const typeLabel = payType === 'daily_wage' ? 'Wage' : (payType === 'advance' ? 'Advance' : 'Salary');
-    const note = `LeafLedger - ${worker.name || 'Worker'} - ${typeLabel} - Rs.${Math.round(amount)}`;
+    const note = `LeafLedger - ${worker.name || 'Worker'} - ${typeLabel} - ₹ ${Math.round(amount)}`;
 
     app.openUpiQrModal({
       upiId: worker.upi_id || (worker.phone ? `${worker.phone}@upi` : ''),
@@ -1446,7 +1446,7 @@ const workersModule = {
           notesInput.value = `UPI Wage Payout to ${upiId}${utr ? ` | UTR: ${utr}` : ''}`;
         }
 
-        app.showToast(`Worker payout confirmed for ₹${amount.toLocaleString('en-IN')}! Recording...`, 'success');
+        app.showToast(`Worker payout confirmed for ₹ ${amount.toLocaleString('en-IN')}! Recording...`, 'success');
         workersModule.submitPayout();
       }
     });
@@ -1513,7 +1513,7 @@ const workersModule = {
       }
 
       app.closeModal('modalWorkerPayout');
-      app.showToast(`Recorded payout of ₹${Math.round(amount).toLocaleString('en-IN')} for ${workerName} (marked attendance paid).`, 'success');
+      app.showToast(`Recorded payout of ₹ ${Math.round(amount).toLocaleString('en-IN')} for ${workerName} (marked attendance paid).`, 'success');
 
       await this.loadAllData();
       window.electronAPI.sync.smartSync('worker_payouts');
@@ -1707,7 +1707,6 @@ const workersModule = {
       if (window.electronAPI?.sync?.smartSync) {
         window.electronAPI.sync.smartSync('staff_accounts');
       }
-      app.triggerSync();
     } catch (e) {
       app.showToast(`Failed to update staff: ${e.message}`, 'error');
     }
@@ -1734,7 +1733,6 @@ const workersModule = {
       if (window.electronAPI?.sync?.smartSync) {
         window.electronAPI.sync.smartSync('staff_accounts');
       }
-      app.triggerSync();
     } catch (e) {
       app.showToast(`Error updating access: ${e.message}`, 'error');
     }
@@ -1780,7 +1778,6 @@ const workersModule = {
       if (window.electronAPI?.sync?.smartSync) {
         window.electronAPI.sync.smartSync('staff_accounts');
       }
-      app.triggerSync();
     } catch (e) {
       app.showToast(`Failed to create staff: ${e.message}`, 'error');
     }
@@ -1806,7 +1803,6 @@ const workersModule = {
       if (window.electronAPI?.sync?.smartSync) {
         window.electronAPI.sync.smartSync('staff_accounts');
       }
-      setTimeout(() => app.triggerSync(), 300);
     } catch (e) {
       app.showToast(`Error removing staff: ${e.message}`, 'error');
     }

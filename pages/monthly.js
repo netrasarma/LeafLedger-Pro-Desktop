@@ -8,7 +8,6 @@ const monthlyModule = {
   pendingOwners: [],
   completedPayments: [],
   activeAuditData: null,
-  activeSessionId: null,
   activeMonths: [],
 
   async init() {
@@ -50,14 +49,6 @@ const monthlyModule = {
     if (monthSelect) monthSelect.value = targetMonth;
     if (yearInput) yearInput.value = targetYear;
 
-    // Fetch active season session
-    try {
-      const activeSession = await app.getActiveSession();
-      this.activeSessionId = activeSession?.id || null;
-    } catch (_) {
-      this.activeSessionId = null;
-    }
-
     await this.loadMonthlyData();
   },
 
@@ -68,7 +59,7 @@ const monthlyModule = {
     if (!activeMonths || activeMonths.length === 0) {
       container.innerHTML = `
         <div style="font-size: 12px; color: var(--text-muted); display: inline-flex; align-items: center; gap: 8px; background: rgba(59, 130, 246, 0.08); padding: 6px 14px; border-radius: 8px; border: 1px solid rgba(59, 130, 246, 0.2);">
-          <span>ℹ️ No local collections detected yet. Click <b>Refresh & Sync Data</b> to pull records from cloud.</span>
+          <span><i class="fas fa-info-circle"></i> No local collections detected yet. Click <b>Refresh & Sync Data</b> to pull records from cloud.</span>
         </div>
       `;
       return;
@@ -76,7 +67,7 @@ const monthlyModule = {
 
     const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
     container.innerHTML = `
-      <div style="font-size: 12px; font-weight: 700; color: var(--text-secondary); margin-right: 4px;">📅 Active Periods:</div>
+      <div style="font-size: 12px; font-weight: 700; color: var(--text-secondary); margin-right: 4px;"><i class="fas fa-calendar-alt"></i> Active Periods:</div>
       ${activeMonths.map(row => {
         const m = Number(row.m);
         const y = Number(row.y);
@@ -91,7 +82,7 @@ const monthlyModule = {
                   onclick="monthlyModule.selectMonthYear(${m}, ${y})">
             <span>${name}</span>
             <span style="opacity: 0.85; font-size: 10.5px; font-weight: 600;">(${count} entries • ${kg} kg)</span>
-            ${isSelected ? '✔' : ''}
+            ${isSelected ? '<i class="fas fa-check" style="font-size: 10px;"></i>' : ''}
           </button>
         `;
       }).join('')}
@@ -111,7 +102,7 @@ const monthlyModule = {
     const btn = document.getElementById('btnMonthlyRefresh');
     if (btn) {
       btn.disabled = true;
-      btn.innerHTML = '⏳ Syncing Cloud Data...';
+      btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Syncing Cloud Data...';
     }
     try {
       if (window.electronAPI?.sync?.triggerSync) {
@@ -123,7 +114,7 @@ const monthlyModule = {
     await this.init();
     if (btn) {
       btn.disabled = false;
-      btn.innerHTML = '🔄 Refresh & Sync Data';
+      btn.innerHTML = '<i class="fas fa-sync-alt"></i> Refresh & Sync Data';
     }
   },
 
@@ -149,9 +140,8 @@ const monthlyModule = {
 
   async loadMonthlyData() {
     const m = parseInt(document.getElementById('monthlyMonthSelect')?.value, 10) || (new Date().getMonth() + 1);
-    const y = parseInt(document.getElementById('monthlyYearInput')?.value, 10) || new Date().getFullYear();
+    const y = parseInt(document.getElementById('monthlyYearInput')?.value, 10) || (window.app?.getBusinessYear ? window.app.getBusinessYear() : new Date().getFullYear());
     const monthPrefix = `${y}-${String(m).padStart(2, '0')}`;
-    const sid = this.activeSessionId;
 
     this.renderMonthPills(this.activeMonths, m, y);
 
@@ -255,9 +245,9 @@ const monthlyModule = {
       const sDeduc = document.getElementById('mStatAdvDeducted');
       const sLeaf = document.getElementById('mStatTotalLeaf');
 
-      if (sPending) sPending.innerText = `Rs. ${Math.round(totalPendingPayout).toLocaleString('en-IN')}`;
-      if (sPaid) sPaid.innerText = `Rs. ${Math.round(totalPaidAmount).toLocaleString('en-IN')}`;
-      if (sDeduc) sDeduc.innerText = `Rs. ${Math.round(totalAdvDeducted).toLocaleString('en-IN')}`;
+      if (sPending) sPending.innerText = `₹ ${Math.round(totalPendingPayout).toLocaleString('en-IN')}`;
+      if (sPaid) sPaid.innerText = `₹ ${Math.round(totalPaidAmount).toLocaleString('en-IN')}`;
+      if (sDeduc) sDeduc.innerText = `₹ ${Math.round(totalAdvDeducted).toLocaleString('en-IN')}`;
       if (sLeaf) sLeaf.innerText = `${Math.round(totalLeaf).toLocaleString('en-IN')} kg`;
 
       this.renderTables();
@@ -299,23 +289,23 @@ const monthlyModule = {
         pTbody.innerHTML = filtered.map(o => {
           const hasMissingRates = (o.missing_rate_count || 0) > 0;
           const rateBadge = hasMissingRates
-            ? `<span class="badge" style="background: rgba(239, 68, 68, 0.12); color: #ef4444; border: 1px solid rgba(239, 68, 68, 0.35); font-size: 11px; font-weight: 700; cursor: pointer;" onclick="app.navTo('rates')" title="Click to open Pricing & Rates Desk">⚠️ ${o.missing_rate_count} Rate Missing</span>`
-            : `<span class="badge badge-success" style="font-size: 11px;">✔ Rates Applied</span>`;
+            ? `<span class="badge badge-danger" style="cursor: pointer;" onclick="app.navTo('rates')" title="Click to open Pricing & Rates Desk"><i class="fas fa-exclamation-triangle"></i> ${o.missing_rate_count} Rate Missing</span>`
+            : `<span class="badge badge-success"><i class="fas fa-check-circle"></i> Rates Applied</span>`;
 
           return `
             <tr>
               <td>
-                <div style="font-weight: 700; color: var(--text-primary);">${o.owner_name}</div>
+                <div style="font-weight: 700; color: var(--text-primary); text-overflow: ellipsis; overflow: hidden; white-space: nowrap;">${o.owner_name}</div>
                 <div style="font-size: 11px; color: var(--text-muted);">${o.phone || 'No phone'}</div>
               </td>
-              <td class="mono" style="color: var(--accent-emerald-light); font-weight: 700;">${Math.round(o.total_net).toLocaleString('en-IN')} kg</td>
-              <td>${rateBadge}</td>
-              <td class="mono" style="font-weight: 600;">Rs. ${Math.round(o.total_amount).toLocaleString('en-IN')}</td>
-              <td class="mono" style="color: #ff9800; font-weight: 600;">Rs. ${Math.round(o.available_advance).toLocaleString('en-IN')}</td>
-              <td class="mono" style="color: var(--accent-amber); font-weight: 700;">-Rs. ${Math.round(o.proposed_deduction).toLocaleString('en-IN')}</td>
-              <td class="mono" style="font-size: 14px; font-weight: 800; color: var(--accent-emerald);">Rs. ${Math.round(o.net_payable).toLocaleString('en-IN')}</td>
-              <td style="text-align: right;">
-                <button type="button" class="btn btn-primary btn-sm" style="font-size: 11px; padding: 5px 12px; font-weight: 700;" onclick="monthlyModule.openAuditModal('${o.owner_id}', 'pending')">
+              <td class="mono" style="color: var(--accent-emerald-light); font-weight: 700; white-space: nowrap; text-align: right;">${Math.round(o.total_net).toLocaleString('en-IN')} kg</td>
+              <td style="white-space: nowrap; text-align: center;">${rateBadge}</td>
+              <td class="mono" style="font-weight: 600; white-space: nowrap; text-align: right;">₹ ${Math.round(o.total_amount).toLocaleString('en-IN')}</td>
+              <td class="mono" style="color: #ff9800; font-weight: 600; white-space: nowrap; text-align: right;">₹ ${Math.round(o.available_advance).toLocaleString('en-IN')}</td>
+              <td class="mono" style="color: var(--accent-amber); font-weight: 700; white-space: nowrap; text-align: right;">-₹ ${Math.round(o.proposed_deduction).toLocaleString('en-IN')}</td>
+              <td class="mono" style="font-size: 14px; font-weight: 800; color: var(--accent-emerald); white-space: nowrap; text-align: right;">₹ ${Math.round(o.net_payable).toLocaleString('en-IN')}</td>
+              <td style="text-align: right; white-space: nowrap;">
+                <button type="button" class="btn btn-primary btn-sm" style="font-size: 11px; padding: 5px 10px; font-weight: 700; white-space: nowrap;" onclick="monthlyModule.openAuditModal('${o.owner_id}', 'pending')">
                   Audit & Settle
                 </button>
               </td>
@@ -355,25 +345,25 @@ const monthlyModule = {
 
           return `
             <tr>
-              <td class="mono">${p.payment_date || '—'}</td>
+              <td class="mono" style="white-space: nowrap; text-align: left;">${p.payment_date || '—'}</td>
               <td>
-                <div style="font-weight: 700; color: var(--text-primary);">${p.owner_name}</div>
+                <div style="font-weight: 700; color: var(--text-primary); text-overflow: ellipsis; overflow: hidden; white-space: nowrap;">${p.owner_name}</div>
                 <div style="font-size: 11px; color: var(--text-muted);">${p.phone || ''}</div>
               </td>
-              <td class="mono" style="color: var(--accent-emerald-light); font-weight: 700;">${Math.round(netKg).toLocaleString('en-IN')} kg</td>
-              <td class="mono">Rs. ${Math.round(grossAmt).toLocaleString('en-IN')}</td>
-              <td class="mono" style="color: #ff9800; font-weight: 600;">-Rs. ${Math.round(advDed).toLocaleString('en-IN')}</td>
-              <td class="mono" style="font-size: 14px; font-weight: 800; color: #10b981;">Rs. ${Math.round(paidAmt).toLocaleString('en-IN')}</td>
-              <td><span class="badge badge-primary" style="font-size: 10.5px;">${p.payment_mode || 'Cash'}</span></td>
-              <td style="text-align: right;">
-                <div style="display: inline-flex; align-items: center; gap: 6px;">
-                  <button type="button" class="btn btn-secondary btn-sm" style="font-size: 11px; padding: 4px 8px;" onclick="monthlyModule.openAuditModal('${p.owner_id}', 'completed')">
+              <td class="mono" style="color: var(--accent-emerald-light); font-weight: 700; white-space: nowrap; text-align: right;">${Math.round(netKg).toLocaleString('en-IN')} kg</td>
+              <td class="mono" style="white-space: nowrap; text-align: right;">₹ ${Math.round(grossAmt).toLocaleString('en-IN')}</td>
+              <td class="mono" style="color: #ff9800; font-weight: 600; white-space: nowrap; text-align: right;">-₹ ${Math.round(advDed).toLocaleString('en-IN')}</td>
+              <td class="mono" style="font-size: 14px; font-weight: 800; color: #10b981; white-space: nowrap; text-align: right;">₹ ${Math.round(paidAmt).toLocaleString('en-IN')}</td>
+              <td style="white-space: nowrap; text-align: center;"><span class="badge badge-primary" style="font-size: 10.5px;">${p.payment_mode || 'Cash'}</span></td>
+              <td style="text-align: right; white-space: nowrap;">
+                <div style="display: inline-flex; align-items: center; justify-content: flex-end; gap: 4px;">
+                  <button type="button" class="btn btn-secondary btn-sm" style="font-size: 11px; padding: 4px 6px; white-space: nowrap;" onclick="monthlyModule.openAuditModal('${p.owner_id}', 'completed')">
                     Audit
                   </button>
-                  <button type="button" class="btn btn-secondary btn-sm" style="font-size: 11px; padding: 4px 8px;" onclick="monthlyModule.printStatement('${p.owner_id}')">
+                  <button type="button" class="btn btn-secondary btn-sm" style="font-size: 11px; padding: 4px 6px; white-space: nowrap;" onclick="monthlyModule.printStatement('${p.owner_id}')">
                     Print
                   </button>
-                  <button type="button" class="btn btn-danger btn-sm" style="font-size: 10.5px; padding: 4px 8px; font-weight: 700;" onclick="monthlyModule.reopenStatement('${p.id}')" title="Re-Open statement and revert to pending">
+                  <button type="button" class="btn btn-danger btn-sm" style="font-size: 10.5px; padding: 4px 6px; font-weight: 700; white-space: nowrap;" onclick="monthlyModule.reopenStatement('${p.id}')" title="Re-Open statement and revert to pending">
                     Re-Open
                   </button>
                 </div>
@@ -390,7 +380,7 @@ const monthlyModule = {
    */
   async openAuditModal(ownerId, mode = 'pending') {
     const m = parseInt(document.getElementById('monthlyMonthSelect')?.value || (new Date().getMonth() + 1));
-    const y = parseInt(document.getElementById('monthlyYearInput')?.value || new Date().getFullYear());
+    const y = parseInt(document.getElementById('monthlyYearInput')?.value || (window.app?.getBusinessYear ? window.app.getBusinessYear() : new Date().getFullYear()));
     const monthPrefix = `${y}-${String(m).padStart(2, '0')}`;
     const monthNames = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
@@ -486,7 +476,7 @@ const monthlyModule = {
 
       if (avEl) avEl.innerText = initials;
       if (titleEl) titleEl.innerText = owner.name;
-      if (phoneEl) phoneEl.innerText = `📞 +91 ${owner.phone || 'No phone recorded'}`;
+      if (phoneEl) phoneEl.innerHTML = `<i class="fas fa-phone-alt"></i> +91 ${owner.phone || 'No phone recorded'}`;
       if (addrEl) addrEl.innerText = owner.address || owner.village || '—';
       if (agrEl) agrEl.innerText = owner.agreement_date || '—';
       if (periodEl) periodEl.innerText = `${monthNames[m - 1]} ${y}`;
@@ -506,7 +496,7 @@ const monthlyModule = {
           warnBanner.style.borderColor = 'rgba(239, 68, 68, 0.35)';
           if (warnText) {
             warnText.style.color = '#ef4444';
-            warnText.innerText = `Payment Blocked: ${missingRateCount} of ${rows.length} leaf pickup(s) have no rate applied (₹0.00/kg). Enter rates before finalizing payout.`;
+            warnText.innerText = `Payment Blocked: ${missingRateCount} of ${rows.length} leaf pickup(s) have no rate applied (₹ 0.00/kg). Enter rates before finalizing payout.`;
           }
         } else {
           warnBanner.style.display = 'none';
@@ -527,8 +517,8 @@ const monthlyModule = {
         } else {
           logTbody.innerHTML = rows.map(r => {
             const hasRate = r.rate_per_kg && Number(r.rate_per_kg) > 0;
-            const rateStr = hasRate ? `₹${Number(r.rate_per_kg).toFixed(2)}` : '<span style="color: #ef4444; font-weight: 700;">⚠️ 0.00</span>';
-            const amtStr = hasRate ? `₹${Math.round(r.amount).toLocaleString('en-IN')}` : '<span style="color: #ef4444; font-weight: 700;">₹0</span>';
+            const rateStr = hasRate ? `₹ ${Number(r.rate_per_kg).toFixed(2)}` : '<span style="color: #ef4444; font-weight: 700;"><i class="fas fa-exclamation-triangle"></i> 0.00</span>';
+            const amtStr = hasRate ? `₹ ${Math.round(r.amount).toLocaleString('en-IN')}` : '<span style="color: #ef4444; font-weight: 700;">₹ 0</span>';
 
             let noteContent = r.notes || '—';
             let dedBadges = '';
@@ -554,7 +544,7 @@ const monthlyModule = {
             }
 
             const isCash = Number(r.is_cash_paid) === 1 || Number(r.rate_locked) === 1;
-            const cashBadge = isCash ? '<br><span class="badge" style="background: rgba(16, 185, 129, 0.15); color: #10b981; font-size: 9px; padding: 1px 4px; font-weight: 700; border: 1px solid rgba(16, 185, 129, 0.3);">💵 Spot Cash</span>' : '';
+            const cashBadge = isCash ? '<br><span class="badge" style="background: rgba(16, 185, 129, 0.15); color: #10b981; font-size: 9px; padding: 1px 4px; font-weight: 700; border: 1px solid rgba(16, 185, 129, 0.3);"><i class="fas fa-money-bill-wave"></i> Spot Cash</span>' : '';
 
             return `
               <tr>
@@ -578,9 +568,9 @@ const monthlyModule = {
       const maxHintEl = document.getElementById('mAuditMaxDeducHint');
 
       if (totNetEl) totNetEl.innerText = `${Math.round(totalNet).toLocaleString('en-IN')} kg`;
-      if (grossAmtEl) grossAmtEl.innerText = `Rs. ${Math.round(grossAmt).toLocaleString('en-IN')}`;
-      if (availAdvEl) availAdvEl.innerText = `Rs. ${Math.round(availableAdv).toLocaleString('en-IN')}`;
-      if (maxHintEl) maxHintEl.innerText = `Rs. ${Math.round(availableAdv).toLocaleString('en-IN')}`;
+      if (grossAmtEl) grossAmtEl.innerText = `₹ ${Math.round(grossAmt).toLocaleString('en-IN')}`;
+      if (availAdvEl) availAdvEl.innerText = `₹ ${Math.round(availableAdv).toLocaleString('en-IN')}`;
+      if (maxHintEl) maxHintEl.innerText = `₹ ${Math.round(availableAdv).toLocaleString('en-IN')}`;
 
       // Mode-Specific Controls Setup
       const inputsRow = document.getElementById('mAuditInputsRow');
@@ -607,7 +597,7 @@ const monthlyModule = {
           settleBtn.style.display = 'inline-block';
           if (missingRateCount > 0) {
             settleBtn.disabled = true;
-            settleBtn.title = `Payment blocked: ${missingRateCount} leaf pickup(s) do not have rates applied (₹0.00/kg). Enter rates in Rates Desk first.`;
+            settleBtn.title = `Payment blocked: ${missingRateCount} leaf pickup(s) do not have rates applied (₹ 0.00/kg). Enter rates in Rates Desk first.`;
             settleBtn.classList.remove('btn-primary');
             settleBtn.classList.add('btn-secondary');
             settleBtn.style.opacity = '0.6';
@@ -659,13 +649,13 @@ const monthlyModule = {
 
         if (pPaidDate) pPaidDate.innerText = payment?.payment_date || '—';
         if (pPaidMode) pPaidMode.innerText = payment?.payment_mode || 'Cash';
-        if (pPaidAdv) pPaidAdv.innerText = `Rs. ${Math.round(deducVal).toLocaleString('en-IN')}`;
+        if (pPaidAdv) pPaidAdv.innerText = `₹ ${Math.round(deducVal).toLocaleString('en-IN')}`;
         const pPaidPendingAdv = document.getElementById('mAuditPaidPendingAdv');
-        if (pPaidPendingAdv) pPaidPendingAdv.innerText = `Rs. ${Math.round(pendingAdvVal).toLocaleString('en-IN')}`;
+        if (pPaidPendingAdv) pPaidPendingAdv.innerText = `₹ ${Math.round(pendingAdvVal).toLocaleString('en-IN')}`;
         if (pPaidNotes) pPaidNotes.innerText = payment?.notes || '—';
 
         const netPayableEl = document.getElementById('mAuditNetPayable');
-        if (netPayableEl) netPayableEl.innerText = `Rs. ${Math.round(finalVal).toLocaleString('en-IN')}`;
+        if (netPayableEl) netPayableEl.innerText = `₹ ${Math.round(finalVal).toLocaleString('en-IN')}`;
 
         // 7-day grace period for reopening
         let canReopen = true;
@@ -705,12 +695,12 @@ const monthlyModule = {
 
     const netPayable = Math.max(0, gross - deduc);
     const netPayableEl = document.getElementById('mAuditNetPayable');
-    if (netPayableEl) netPayableEl.innerText = `Rs. ${Math.round(netPayable).toLocaleString('en-IN')}`;
+    if (netPayableEl) netPayableEl.innerText = `₹ ${Math.round(netPayable).toLocaleString('en-IN')}`;
 
     // Live update of pending advance balance hint
     const pendingAdv = Math.max(0, maxAdv - deduc);
     const pendingAdvHint = document.getElementById('mAuditPendingAdvHint');
-    if (pendingAdvHint) pendingAdvHint.innerText = `Rs. ${Math.round(pendingAdv).toLocaleString('en-IN')}`;
+    if (pendingAdvHint) pendingAdvHint.innerText = `₹ ${Math.round(pendingAdv).toLocaleString('en-IN')}`;
   },
 
   onPayModeChange(mode) {
@@ -736,13 +726,13 @@ const monthlyModule = {
     const netPayable = Math.max(0, (this.activeAuditData.grossAmt || 0) - deduc);
 
     if (netPayable <= 0) {
-      app.showToast('Net payable amount is ₹0. No settlement payout needed.', 'info');
+      app.showToast('Net payable amount is ₹ 0. No settlement payout needed.', 'info');
       return;
     }
 
     const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
     const monthStr = monthNames[(month || 1) - 1] || '';
-    const note = `LeafLedger - ${owner.name || 'Planter'} - ${monthStr} ${year || ''} Settlement - Rs.${Math.round(netPayable)}`;
+    const note = `LeafLedger - ${owner.name || 'Planter'} - ${monthStr} ${year || ''} Settlement - ₹ ${Math.round(netPayable)}`;
 
     app.openUpiQrModal({
       upiId: owner.upi_id || (owner.phone ? `${owner.phone}@upi` : ''),
@@ -765,7 +755,7 @@ const monthlyModule = {
           notesInput.value = `UPI to ${upiId}${utr ? ` | UTR: ${utr}` : ''}`;
         }
 
-        app.showToast(`Payment confirmed! Finalizing settlement for ₹${amount.toLocaleString('en-IN')}...`, 'success');
+        app.showToast(`Payment confirmed! Finalizing settlement for ₹ ${amount.toLocaleString('en-IN')}...`, 'success');
         monthlyModule.commitAuditSettlement();
       }
     });
@@ -776,6 +766,10 @@ const monthlyModule = {
    */
   async commitAuditSettlement() {
     if (!this.activeAuditData) return;
+    if (this._isCommitting) {
+      console.warn('[MonthlyModule] Commit already in progress, ignoring duplicate trigger.');
+      return;
+    }
 
     const { owner, month, year, grossAmt, totalGross, totalNet, availableAdv, missingRateCount } = this.activeAuditData;
     const deducInput = document.getElementById('mAuditAdvDeducInput');
@@ -790,28 +784,28 @@ const monthlyModule = {
 
     // Validation 1: Missing Rates Check - STRICT BLOCK
     if (missingRateCount > 0) {
-      app.showToast(`Settlement blocked: ${missingRateCount} leaf pickup(s) do not have rates applied (Rs. 0.00/kg). Enter rates in Rates Desk first.`, 'error');
+      app.showToast(`Settlement blocked: ${missingRateCount} leaf pickup(s) do not have rates applied (₹ 0.00/kg). Enter rates in Rates Desk first.`, 'error');
       return;
     }
 
     // Validation 2: Max Deduction Check
     if (deduc > availableAdv) {
-      app.showToast(`Advance deduction (Rs. ${deduc}) cannot exceed available advance balance (Rs. ${availableAdv}).`, 'error');
+      app.showToast(`Advance deduction (₹ ${deduc}) cannot exceed available advance balance (₹ ${availableAdv}).`, 'error');
       return;
     }
 
     // Confirmation via in-app modern modal
     const confirmed = await app.confirmDialog({
       title: 'Confirm Monthly Payout',
-      message: `Finalize payout of Rs. ${Math.round(netPayable).toLocaleString('en-IN')} for ${owner.name}?`,
+      message: `Finalize payout of ₹ ${Math.round(netPayable).toLocaleString('en-IN')} for ${owner.name}?`,
       details: `
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
           <div><span style="color: var(--text-muted);">Grower:</span> <strong>${owner.name}</strong></div>
           <div><span style="color: var(--text-muted);">Payment Mode:</span> <strong>${mode}</strong></div>
           <div><span style="color: var(--text-muted);">Net Leaf:</span> <strong>${Math.round(totalNet).toLocaleString('en-IN')} kg</strong></div>
-          <div><span style="color: var(--text-muted);">Gross Amount:</span> <strong>Rs. ${Math.round(grossAmt).toLocaleString('en-IN')}</strong></div>
-          <div><span style="color: var(--text-muted);">Adv. Deducted:</span> <strong style="color: var(--accent-amber);">-Rs. ${Math.round(deduc).toLocaleString('en-IN')}</strong></div>
-          <div><span style="color: var(--text-muted);">Net Payable:</span> <strong style="color: #10b981;">Rs. ${Math.round(netPayable).toLocaleString('en-IN')}</strong></div>
+          <div><span style="color: var(--text-muted);">Gross Amount:</span> <strong>₹ ${Math.round(grossAmt).toLocaleString('en-IN')}</strong></div>
+          <div><span style="color: var(--text-muted);">Adv. Deducted:</span> <strong style="color: var(--accent-amber);">-₹ ${Math.round(deduc).toLocaleString('en-IN')}</strong></div>
+          <div><span style="color: var(--text-muted);">Net Payable:</span> <strong style="color: #10b981;">₹ ${Math.round(netPayable).toLocaleString('en-IN')}</strong></div>
         </div>
       `,
       confirmText: 'Confirm & Finalize',
@@ -823,65 +817,142 @@ const monthlyModule = {
       return;
     }
 
+    this._isCommitting = true;
     try {
-      const id = (window.crypto && window.crypto.randomUUID) ? window.crypto.randomUUID() : ('mp_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7));
-      const syncId = `settle_${owner.id}_${month}_${year}_${Date.now()}`;
-      const sid = this.activeSessionId;
       const currentUid = (await window.electronAPI.auth.getCurrentUser())?.id || '';
 
-      // Insert with all schema columns for complete compatibility
-      let runRes = await window.electronAPI.db.run(`
-        INSERT INTO monthly_payments (
-          id, app_user_id, owner_id, month, year, payment_date, 
-          total_gross_kg, total_net_kg, gross_weight, net_weight,
-          rate_per_kg, total_amount, gross_amount, 
-          advance_deducted, total_advances, 
-          final_paid_amount, net_paid, net_payable, total_deductions,
-          payment_mode, is_paid, notes, session_id, sync_id, sync_status
-        ) VALUES (
-          ?, ?, ?, ?, ?, ?, 
-          ?, ?, ?, ?,
-          ?, ?, ?, 
-          ?, ?, 
-          ?, ?, ?, 0,
-          ?, 1, ?, ?, ?, 0
-        )
-      `, [
-        id, currentUid, owner.id, month, year, todayStr,
-        totalGross, totalNet, totalGross, totalNet,
-        0, grossAmt, grossAmt,
-        deduc, deduc,
-        netPayable, netPayable, netPayable,
-        mode, notes, sid, syncId
-      ]);
+      // Resolve canonical cloud owner ID (UUID format matching mobile and Supabase)
+      const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+      let canonicalOwnerId = owner.cloud_id;
+      if (!canonicalOwnerId || !UUID_REGEX.test(canonicalOwnerId)) {
+        if (owner.id && UUID_REGEX.test(owner.id)) {
+          canonicalOwnerId = owner.id;
+        } else {
+          const dbOwner = await window.electronAPI.db.getOne("SELECT cloud_id FROM owners WHERE id = ?;", [owner.id]);
+          if (dbOwner?.data?.cloud_id && UUID_REGEX.test(dbOwner.data.cloud_id)) {
+            canonicalOwnerId = dbOwner.data.cloud_id;
+          } else {
+            canonicalOwnerId = (window.crypto && window.crypto.randomUUID) ? window.crypto.randomUUID() : ('own_' + Date.now());
+            try {
+              await window.electronAPI.db.run("UPDATE owners SET cloud_id = ? WHERE id = ?;", [canonicalOwnerId, owner.id]);
+            } catch (_) {}
+          }
+        }
+      }
 
-      // If full insert fails due to missing optional legacy columns on any platform, fallback to core schema columns
-      if (runRes && runRes.success === false) {
-        console.warn('[MonthlyModule] Full schema insert failed, falling back to core columns:', runRes.error);
+      // Shared canonical settlement identity across mobile and desktop
+      const syncId = `settle_${currentUid}_${canonicalOwnerId}_${year}_${String(month).padStart(2, '0')}`;
+
+      // Check if a payment record already exists for this owner, month, and year (idempotency guard)
+      const existingRes = await window.electronAPI.db.getOne(
+        `SELECT id, cloud_id, sync_id, is_paid, final_paid_amount, net_paid, last_cloud_updated_at, cloud_version, updated_at FROM monthly_payments WHERE (owner_id = ? OR sync_id = ?) AND month = ? AND year = ? LIMIT 1;`,
+        [owner.id, syncId, month, year]
+      );
+      const existing = existingRes?.data;
+      const id = existing?.id || ((window.crypto && window.crypto.randomUUID) ? window.crypto.randomUUID() : ('mp_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7)));
+      const effectiveSyncId = syncId;
+
+      let isAmended = 0;
+      let amendmentReason = '';
+      if (existing && (existing.is_paid === 1 || existing.is_paid === '1' || existing.is_paid === true)) {
+        const prevAmt = existing.net_paid || existing.final_paid_amount || 0;
+        const confirmAmend = window.confirm(
+          `Settlement for ${owner.name || 'Owner'} (${month}/${year}) has already been finalized for ₹ ${prevAmt}.\n\nDo you want to amend this finalized settlement to ₹ ${netPayable}?`
+        );
+        if (!confirmAmend) {
+          app.showToast("Settlement amendment cancelled.", "info");
+          return;
+        }
+        amendmentReason = window.prompt("Enter reason for amendment:", notes || "Desktop settlement amendment");
+        if (amendmentReason === null) {
+          app.showToast("Settlement amendment cancelled.", "info");
+          return;
+        }
+        isAmended = 1;
+      }
+
+      const operationId = 'op_dsk_m_' + (existing ? existing.id : id) + '_' + Date.now();
+
+      let runRes;
+      if (existing) {
+        // Update existing settlement record idempotently with canonical sync_id
+        // NOTE: last_cloud_updated_at and cloud_version are preserved (not replaced with local time)
+        // so the cloud conflict check correctly validates against the cloud version the user read!
+        runRes = await window.electronAPI.db.run(`
+          UPDATE monthly_payments SET
+            total_gross_kg = ?, total_net_kg = ?, gross_weight = ?, net_weight = ?,
+            total_amount = ?, gross_amount = ?,
+            advance_deducted = ?, total_advances = ?,
+            final_paid_amount = ?, net_paid = ?, net_payable = ?,
+            payment_mode = ?, is_paid = 1, notes = ?, payment_date = ?,
+            sync_id = ?, sync_status = 0, updated_at = CURRENT_TIMESTAMP,
+            is_amended = ?, amendment_reason = ?, operation_id = ?
+          WHERE id = ?;
+        `, [
+          totalGross, totalNet, totalGross, totalNet,
+          grossAmt, grossAmt,
+          deduc, deduc,
+          netPayable, netPayable, netPayable,
+          mode, notes, todayStr,
+          effectiveSyncId,
+          isAmended, amendmentReason, operationId,
+          existing.id
+        ]);
+      } else {
+        // Insert with all schema columns for complete compatibility
         runRes = await window.electronAPI.db.run(`
           INSERT INTO monthly_payments (
             id, app_user_id, owner_id, month, year, payment_date, 
-            total_gross_kg, total_net_kg,
-            rate_per_kg, total_amount,
-            advance_deducted,
-            final_paid_amount,
-            payment_mode, is_paid, notes, session_id, sync_id, sync_status
+            total_gross_kg, total_net_kg, gross_weight, net_weight,
+            rate_per_kg, total_amount, gross_amount, 
+            advance_deducted, total_advances, 
+            final_paid_amount, net_paid, net_payable, total_deductions,
+            payment_mode, is_paid, notes, sync_id, sync_status
           ) VALUES (
             ?, ?, ?, ?, ?, ?, 
+            ?, ?, ?, ?,
+            ?, ?, ?, 
             ?, ?, 
-            0, ?, 
-            ?, 
-            ?, 
-            ?, 1, ?, ?, ?, 0
+            ?, ?, ?, 0,
+            ?, 1, ?, ?, 0
           )
         `, [
           id, currentUid, owner.id, month, year, todayStr,
-          totalGross, totalNet,
-          grossAmt,
-          deduc,
-          netPayable,
-          mode, notes, sid, syncId
+          totalGross, totalNet, totalGross, totalNet,
+          0, grossAmt, grossAmt,
+          deduc, deduc,
+          netPayable, netPayable, netPayable,
+          mode, notes, effectiveSyncId
         ]);
+
+        // If full insert fails due to missing optional legacy columns on any platform, fallback to core schema columns
+        if (runRes && runRes.success === false) {
+          console.warn('[MonthlyModule] Full schema insert failed, falling back to core columns:', runRes.error);
+          runRes = await window.electronAPI.db.run(`
+            INSERT INTO monthly_payments (
+              id, app_user_id, owner_id, month, year, payment_date, 
+              total_gross_kg, total_net_kg,
+              rate_per_kg, total_amount,
+              advance_deducted,
+              final_paid_amount,
+              payment_mode, is_paid, notes, sync_id, sync_status
+            ) VALUES (
+              ?, ?, ?, ?, ?, ?, 
+              ?, ?, 
+              0, ?, 
+              ?, 
+              ?, 
+              ?, 1, ?, ?, 0
+            )
+          `, [
+            id, currentUid, owner.id, month, year, todayStr,
+            totalGross, totalNet,
+            grossAmt,
+            deduc,
+            netPayable,
+            mode, notes, effectiveSyncId
+          ]);
+        }
       }
 
       if (runRes && runRes.success === false) {
@@ -889,17 +960,26 @@ const monthlyModule = {
       }
 
       app.closeModal('modalAuditStatement');
-      app.showToast(`Payment of Rs. ${Math.round(netPayable).toLocaleString('en-IN')} committed for ${owner.name}!`, 'success');
+      app.showToast(`Payment of ₹ ${Math.round(netPayable).toLocaleString('en-IN')} committed for ${owner.name}!`, 'success');
 
       await this.loadMonthlyData();
       this.switchTab('completed');
       if (window.electronAPI?.sync?.smartSync) {
         window.electronAPI.sync.smartSync('monthly_payments');
       }
-      setTimeout(() => app.triggerSync(), 1000);
     } catch (e) {
       console.error('[MonthlyModule] Settle commit error:', e);
+      if (e.message && (e.message.includes('UNIQUE constraint') || e.message.includes('SQLITE_CONSTRAINT'))) {
+        console.warn('[MonthlyModule] Settlement already recorded concurrently:', e.message);
+        app.closeModal('modalAuditStatement');
+        app.showToast(`Settlement for ${owner.name} was already finalized.`, 'info');
+        await this.loadMonthlyData();
+        this.switchTab('completed');
+        return;
+      }
       app.showToast(`Error committing settlement: ${e.message}`, 'error');
+    } finally {
+      this._isCommitting = false;
     }
   },
 
@@ -967,7 +1047,6 @@ const monthlyModule = {
       if (window.electronAPI?.sync?.smartSync) {
         window.electronAPI.sync.smartSync('monthly_payments');
       }
-      setTimeout(() => app.triggerSync(), 1000);
     } catch (e) {
       console.error('[MonthlyModule] Reopen error:', e);
       app.showToast(`Error re-opening statement: ${e.message}`, 'error');
@@ -1098,7 +1177,7 @@ const monthlyModule = {
                 <th>Ded %</th>
                 <th>Net (kg)</th>
                 <th>Rate (₹)</th>
-                <th style="text-align: right;">Amount (Rs)</th>
+                <th style="text-align: right;">Amount (₹)</th>
               </tr>
             </thead>
             <tbody>
@@ -1108,8 +1187,8 @@ const monthlyModule = {
                   <td class="mono">${Math.round(r.gross_weight_kg || 0)}</td>
                   <td class="mono">${Math.round(r.bag_weight_kg || 0)}%</td>
                   <td class="mono" style="font-weight: 700;">${Math.round(r.net_weight_kg || 0)}</td>
-                  <td class="mono">₹${Number(r.rate_per_kg || 0).toFixed(2)}</td>
-                  <td class="mono" style="text-align: right; font-weight: 700;">₹${Math.round(r.amount || 0).toLocaleString('en-IN')}</td>
+                  <td class="mono">₹ ${Number(r.rate_per_kg || 0).toFixed(2)}</td>
+                  <td class="mono" style="text-align: right; font-weight: 700;">₹ ${Math.round(r.amount || 0).toLocaleString('en-IN')}</td>
                 </tr>
               `).join('')}
             </tbody>
@@ -1117,10 +1196,10 @@ const monthlyModule = {
 
           <div class="total-box">
             <div>Total Net Weight: <b>${Math.round(totNet).toLocaleString('en-IN')} kg</b></div>
-            <div>Gross Payable Amount: <b>Rs. ${Math.round(grossAmt).toLocaleString('en-IN')}</b></div>
-            <div>Advance Deducted: <b style="color: #c2410c;">- Rs. ${Math.round(advDed).toLocaleString('en-IN')}</b></div>
-            <div style="font-size: 13.5px; color: #b45309; font-weight: 700; margin: 2px 0;">Pending Advance Balance: <b style="color: #b45309;">Rs. ${Math.round(pendingAdv).toLocaleString('en-IN')}</b></div>
-            <div class="highlight">Final Net Settled: Rs. ${Math.round(finalPaid).toLocaleString('en-IN')}</div>
+            <div>Gross Payable Amount: <b>₹ ${Math.round(grossAmt).toLocaleString('en-IN')}</b></div>
+            <div>Advance Deducted: <b style="color: #c2410c;">- ₹ ${Math.round(advDed).toLocaleString('en-IN')}</b></div>
+            <div style="font-size: 13.5px; color: #b45309; font-weight: 700; margin: 2px 0;">Pending Advance Balance: <b style="color: #b45309;">₹ ${Math.round(pendingAdv).toLocaleString('en-IN')}</b></div>
+            <div class="highlight">Final Net Settled: ₹ ${Math.round(finalPaid).toLocaleString('en-IN')}</div>
             ${pay.payment_mode ? `<div>Payment Mode: <b>${pay.payment_mode}</b></div>` : ''}
           </div>
 
@@ -1144,7 +1223,7 @@ const monthlyModule = {
 
       if (app.showDocumentPreview) {
         app.showDocumentPreview({
-          title: `📄 Statement Preview: ${owner.name}`,
+          title: `Statement Preview: ${owner.name}`,
           subtitle: `Monthly Procurement Statement for ${monthNames[m - 1]} ${y}`,
           html,
           defaultFilename

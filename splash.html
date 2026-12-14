@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Leaf Ledger Pro</title>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <style>
     * {
       box-sizing: border-box;
@@ -131,11 +132,11 @@
   <div id="container" class="splash-container">
     <video id="splashVideo" src="video.mp4" playsinline preload="auto"></video>
     
-    <button id="audioToggle" class="audio-btn" title="Toggle Sound">🔊</button>
+    <button id="audioToggle" class="audio-btn" title="Toggle Sound"><i class="fas fa-volume-up"></i></button>
     <button id="skipBtn" class="skip-btn" title="Skip Intro (Esc or Space)">
       <span>Skip</span>
       <span style="opacity: 0.6; font-size: 10px;">(Esc)</span>
-      <span>➔</span>
+      <span><i class="fas fa-arrow-right" style="font-size: 11px;"></i></span>
     </button>
     <div class="ambient-glow"></div>
   </div>
@@ -175,7 +176,7 @@
     audioToggle.addEventListener('click', (e) => {
       e.stopPropagation();
       video.muted = !video.muted;
-      audioToggle.innerText = video.muted ? '🔇' : '🔊';
+      audioToggle.innerHTML = video.muted ? '<i class="fas fa-volume-mute"></i>' : '<i class="fas fa-volume-up"></i>';
     });
 
     // Skip clicks
@@ -198,7 +199,7 @@
     video.play().catch(() => {
       // If browser prevents unmuted autoplay, mute and play
       video.muted = true;
-      audioToggle.innerText = '🔇';
+      audioToggle.innerHTML = '<i class="fas fa-volume-mute"></i>';
       video.play().catch(finishSplash);
     });
 

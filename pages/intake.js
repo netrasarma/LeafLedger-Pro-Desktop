@@ -47,16 +47,26 @@ window.intakeModule = {
           return;
         }
 
+        const escapeHTML = (str) => {
+          if (!str) return '';
+          return String(str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+        };
+
         dropdown.innerHTML = matches
           .slice(0, 8)
           .map(
             (p) => `
           <div class="autocomplete-item" data-id="${p.id}">
             <div>
-              <strong>${p.name}</strong>
-              ${p.code ? `<span style="color: var(--accent-emerald); font-family: var(--font-mono); margin-left: 6px;">#${p.code}</span>` : ''}
+              <strong>${escapeHTML(p.name)}</strong>
+              ${p.code ? `<span style="color: var(--accent-emerald); font-family: var(--font-mono); margin-left: 6px;">#${escapeHTML(p.code)}</span>` : ''}
             </div>
-            <div style="font-size: 11px; color: var(--text-muted);">${p.village || ''}</div>
+            <div style="font-size: 11px; color: var(--text-muted);">${escapeHTML(p.village || '')}</div>
           </div>
         `
           )
@@ -99,7 +109,7 @@ window.intakeModule = {
 
     document.getElementById('intakeSelectedPlanterId').value = p.id;
     document.getElementById('intakePlanterSearch').value = `${p.name} ${p.code ? `(#${p.code})` : ''}`;
-    document.getElementById('intakeSelectedPlanterDetails').innerText = `✓ ${p.village || ''} (Ded: ${p.default_deduction_pct || 0}%)`;
+    document.getElementById('intakeSelectedPlanterDetails').innerText = `${p.village || ''} (Ded: ${p.default_deduction_pct || 0}%)`;
     document.getElementById('intakeAutocompleteDropdown').style.display = 'none';
 
     if (Number(p.default_deduction_pct) > 0) {
@@ -130,8 +140,13 @@ window.intakeModule = {
 
     const weightAfterBag = Math.max(0, gross - bagTare);
     const waterDeduction = (weightAfterBag * dedPct) / 100;
-    const netWeight = Math.max(0, weightAfterBag - waterDeduction);
-    const totalAmount = netWeight * rate;
+    const totalDedKg = bagTare + waterDeduction;
+    // Standard integer rounding matching mobile and desktop collections
+    const netWeight = Math.max(0, Math.round(gross - totalDedKg));
+    const totalAmount = Math.round(netWeight * rate);
+
+    // Compute unified deduction percentage for bag_weight_kg column
+    const effectiveDedPct = gross > 0 ? parseFloat((((gross - netWeight) / gross) * 100).toFixed(2)) : dedPct;
 
     const grossEl = document.getElementById('calcGrossDisplay');
     const dedEl = document.getElementById('calcDedDisplay');
@@ -140,19 +155,19 @@ window.intakeModule = {
     const amountEl = document.getElementById('calcAmountDisplay');
 
     if (grossEl) grossEl.innerText = `${gross.toFixed(2)} kg`;
-    if (dedEl) dedEl.innerText = `-${(bagTare + waterDeduction).toFixed(2)} kg`;
-    if (netEl) netEl.innerText = `${netWeight.toFixed(2)} KG`;
+    if (dedEl) dedEl.innerText = `-${totalDedKg.toFixed(2)} kg (${effectiveDedPct}%)`;
+    if (netEl) netEl.innerText = `${netWeight} KG`;
 
     if (amountRow && amountEl) {
       if (rate > 0) {
         amountRow.style.display = 'flex';
-        amountEl.innerText = `₹${totalAmount.toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+        amountEl.innerText = `₹ ${totalAmount.toLocaleString('en-IN')}`;
       } else {
         amountRow.style.display = 'none';
       }
     }
 
-    return { gross, bagTare, waterDeduction, netWeight, rate, totalAmount };
+    return { gross, bagTare, totalDedKg, effectiveDedPct, netWeight, rate, totalAmount };
   },
 
   toggleDeductionChip(btn) {
@@ -167,7 +182,7 @@ window.intakeModule = {
       return;
     }
 
-    const { gross, bagTare, waterDeduction, netWeight, rate, totalAmount } = this.recalc();
+    const { gross, bagTare, effectiveDedPct, netWeight, rate, totalAmount } = this.recalc();
     if (gross <= 0) {
       app.showToast('Gross weight must be greater than 0', 'error');
       document.getElementById('intakeGrossWeight')?.focus();
@@ -182,17 +197,21 @@ window.intakeModule = {
     const activeChips = Array.from(document.querySelectorAll('#intakeDeductionChips .leaf-chip.active'))
       .map(c => c.getAttribute('data-val') || c.innerText.trim());
 
-    let notes = '';
-    if (activeChips.length > 0) {
-      notes = `Deductions: [${activeChips.join(', ')}]`;
+    let notesParts = [];
+    if (bagTare > 0) {
+      notesParts.push(`Bag Tare: ${bagTare}kg`);
     }
+    if (activeChips.length > 0) {
+      notesParts.push(`Deductions: [${activeChips.join(', ')}]`);
+    }
+    const notes = notesParts.join(' | ');
 
     const record = {
       id,
       owner_id: planterId,
       date,
       gross_weight_kg: gross,
-      bag_weight_kg: bagTare + waterDeduction,
+      bag_weight_kg: effectiveDedPct, // Unified: stored as PERCENTAGE matching Mobile & Desktop Collections
       net_weight_kg: netWeight,
       rate_per_kg: rate,
       amount: totalAmount,
@@ -310,7 +329,7 @@ window.intakeModule = {
           ${dedBadges ? `<div style="margin-top: 2px;">${dedBadges}</div>` : ''}
         </td>
         <td class="mono">${Number(c.gross_weight_kg).toFixed(2)}</td>
-        <td class="mono">-${Number(c.bag_weight_kg).toFixed(2)}</td>
+        <td class="mono" style="color: #ef4444;">${Number(c.bag_weight_kg).toFixed(1)}%</td>
         <td class="mono font-bold" style="color: var(--accent-emerald);">${Number(c.net_weight_kg).toFixed(2)}</td>
         <td style="text-align: right;">
           <button class="btn btn-secondary btn-sm" onclick='app.reprintCollection(${JSON.stringify(c)})'>Print</button>

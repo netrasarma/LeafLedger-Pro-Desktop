@@ -16,6 +16,8 @@ class AppRouter {
     this.currentTheme = localStorage.getItem('llp_theme') || 'dark';
     this.activeSession = null;
     this.sessions = [];
+    // In-memory session activity feed strictly for active runtime (Zero database writes)
+    this.sessionActivity = [];
 
     this.init();
   }
@@ -28,11 +30,15 @@ class AppRouter {
     this.setupRealtimeSyncListeners();
     this.setupUpdaterListeners();
 
-    // Close season dropdown when clicking outside
+    // Close season and activity dropdowns when clicking outside
     document.addEventListener('click', (e) => {
       const container = document.getElementById('topSeasonContainer');
       if (container && !container.contains(e.target)) {
         this.toggleSeasonMenu(true);
+      }
+      const actContainer = document.getElementById('topActivityContainer');
+      if (actContainer && !actContainer.contains(e.target)) {
+        this.toggleActivityPanel(true);
       }
     });
 
@@ -67,6 +73,8 @@ class AppRouter {
     if (topRefresh) topRefresh.style.display = isAuthenticated ? 'inline-flex' : 'none';
     const topSeason = document.getElementById('topSeasonContainer');
     if (topSeason) topSeason.style.display = isAuthenticated ? 'inline-block' : 'none';
+    const topActivity = document.getElementById('topActivityContainer');
+    if (topActivity) topActivity.style.display = isAuthenticated ? 'inline-flex' : 'none';
 
     if (isAuthenticated) {
       await this.checkLicenseStatus();
@@ -100,7 +108,6 @@ class AppRouter {
       await this.initActiveSession();
 
       this.navTo('dashboard');
-      setTimeout(() => this.triggerSync(), 1500);
     } else {
       if (window.electronAPI?.window?.setMode) {
         await window.electronAPI.window.setMode('auth');
@@ -169,6 +176,10 @@ class AppRouter {
     if (topSeason) {
       topSeason.style.display = isAuthPage ? 'none' : 'inline-block';
     }
+    const topActivity = document.getElementById('topActivityContainer');
+    if (topActivity) {
+      topActivity.style.display = isAuthPage ? 'none' : 'inline-flex';
+    }
 
     if (window.electronAPI?.window?.setMode) {
       window.electronAPI.window.setMode(isAuthPage ? 'auth' : 'workspace');
@@ -231,7 +242,7 @@ class AppRouter {
     if (!window.electronAPI?.sync?.onDataChanged) return;
 
     window.electronAPI.sync.onDataChanged((event) => {
-      console.log('[AppRouter] 🔄 Realtime data changed received:', event);
+      console.log('[AppRouter] Realtime data changed received:', event);
 
       // Refresh sync badge
       const dot = document.getElementById('syncDot');
@@ -244,9 +255,33 @@ class AppRouter {
         this.loadPlanters();
       }
 
+      // Informational activity alert for incoming payment settlement updates
+      if (event.table === 'monthly_payments' || event.tables?.includes('monthly_payments')) {
+        this.addSessionActivity({
+          title: 'Monthly Settlement Updated',
+          body: 'A grower monthly settlement was finalized or updated.',
+          priority: 'informational',
+          category: 'payments',
+          data: { screen: 'monthly' }
+        });
+      }
+
       // Refresh currently visible module
       this.refreshActiveView(event);
     });
+
+    if (window.electronAPI?.sync?.onActionNeeded) {
+      window.electronAPI.sync.onActionNeeded((info) => {
+        console.warn('[AppRouter] Action needed notification received:', info);
+        this.addSessionActivity({
+          title: 'Sync Attention Required',
+          body: `Record in ${info.tableName || 'queue'} failed to sync after 5 attempts.`,
+          priority: 'action_needed',
+          category: 'sync',
+          data: info
+        });
+      });
+    }
 
     if (window.electronAPI?.sync?.onSyncStatus) {
       window.electronAPI.sync.onSyncStatus((statusInfo) => {
@@ -269,6 +304,195 @@ class AppRouter {
         }
       });
     }
+  }
+
+  // --------------------------------------------------------------------------
+  // Recent Activity (Session Only - In-Memory, Zero Database Writes)
+  // --------------------------------------------------------------------------
+  toggleActivityPanel(forceClose = false) {
+    const menu = document.getElementById('topActivityDropdown');
+    if (!menu) return;
+
+    if (forceClose || menu.style.display === 'block') {
+      menu.style.display = 'none';
+      return;
+    }
+
+    this.toggleSeasonMenu(true);
+    menu.style.display = 'block';
+    this.renderActivityList();
+  }
+
+  addSessionActivity({
+    title,
+    body,
+    priority = 'informational', // 'action_needed' | 'informational'
+    category = 'general',        // 'sync' | 'payments' | 'work' | 'general'
+    data = {}
+  }) {
+    const alertId = `act_${Date.now()}_${Math.random().toString(36).substr(2, 4)}`;
+    const dedupKey = data.dedupKey || (data.type ? `${data.type}_${data.recordId || data.tableName || ''}` : alertId);
+
+    const existingIndex = this.sessionActivity.findIndex((a) => a.dedupKey === dedupKey);
+    const item = {
+      id: alertId,
+      dedupKey,
+      title,
+      body,
+      priority,
+      category,
+      data,
+      timestamp: Date.now(),
+      read: false
+    };
+
+    if (existingIndex >= 0) {
+      this.sessionActivity[existingIndex] = {
+        ...this.sessionActivity[existingIndex],
+        ...item,
+        read: false,
+        timestamp: Date.now()
+      };
+    } else {
+      this.sessionActivity.unshift(item);
+      if (this.sessionActivity.length > 20) {
+        this.sessionActivity.pop();
+      }
+    }
+
+    this.updateActivityBadge();
+
+    // Show in-app feedback
+    if (priority === 'action_needed') {
+      this.showToast(title, 'error');
+      // Trigger native OS notification if granted
+      if (typeof window.Notification !== 'undefined' && Notification.permission === 'granted') {
+        try {
+          new Notification(title, { body: body || 'Requires attention' });
+        } catch (_) {}
+      }
+    } else if (priority === 'informational') {
+      this.showToast(title, 'info');
+    }
+
+    // If popover is currently open, re-render
+    const menu = document.getElementById('topActivityDropdown');
+    if (menu && menu.style.display === 'block') {
+      this.renderActivityList();
+    }
+  }
+
+  updateActivityBadge() {
+    const badge = document.getElementById('topActivityBadge');
+    if (!badge) return;
+
+    const unread = this.sessionActivity.filter((a) => !a.read).length;
+    if (unread > 0) {
+      badge.textContent = unread > 9 ? '9+' : unread;
+      badge.style.display = 'flex';
+      const hasActionNeeded = this.sessionActivity.some((a) => !a.read && a.priority === 'action_needed');
+      badge.style.background = hasActionNeeded ? 'var(--accent-red, #ef4444)' : 'var(--accent-emerald, #10b981)';
+    } else {
+      badge.style.display = 'none';
+    }
+  }
+
+  markActivityRead(id) {
+    const item = this.sessionActivity.find((a) => a.id === id);
+    if (item) {
+      item.read = true;
+      this.updateActivityBadge();
+      this.renderActivityList();
+    }
+  }
+
+  clearActivityHistory() {
+    this.sessionActivity = [];
+    this.updateActivityBadge();
+    this.renderActivityList();
+  }
+
+  handleActivityClick(id) {
+    const item = this.sessionActivity.find((a) => a.id === id);
+    if (!item) return;
+
+    this.markActivityRead(id);
+    this.toggleActivityPanel(true);
+
+    if (item.category === 'payments' || item.data?.screen === 'monthly') {
+      this.switchView('monthly');
+    } else if (item.category === 'sync' || item.data?.type === 'sync_dlq') {
+      this.showToast(`Sync alert for ${item.data?.tableName || 'record'}. Retrying sync...`, 'warning');
+      if (window.electronAPI?.sync?.triggerSync) {
+        window.electronAPI.sync.triggerSync();
+      }
+    }
+  }
+
+  renderActivityList() {
+    const listEl = document.getElementById('topActivityList');
+    const clearBtn = document.getElementById('topActivityClearBtn');
+    if (!listEl) return;
+
+    if (clearBtn) {
+      clearBtn.style.display = this.sessionActivity.length > 0 ? 'inline-block' : 'none';
+    }
+
+    if (this.sessionActivity.length === 0) {
+      listEl.innerHTML = `
+        <div class="activity-empty-box">
+          <div style="font-size: 24px; color: var(--text-muted); margin-bottom: 6px;"><i class="fas fa-bell"></i></div>
+          <div style="font-size: 12px; font-weight: 700; color: var(--text-primary); margin-bottom: 2px;">No Recent Activity</div>
+          <div style="font-size: 11px; color: var(--text-muted); line-height: 1.4;">Alerts received while the app is active will appear here. Transient activity resets on restart.</div>
+        </div>
+      `;
+      return;
+    }
+
+    listEl.innerHTML = this.sessionActivity.map((item) => {
+      let icon = 'fas fa-bell';
+      let iconBg = 'rgba(217, 119, 6, 0.12)';
+      let iconColor = '#d97706';
+
+      if (item.category === 'sync' || item.priority === 'action_needed') {
+        icon = 'fas fa-exclamation-circle';
+        iconBg = 'rgba(239, 68, 68, 0.12)';
+        iconColor = '#ef4444';
+      } else if (item.category === 'payments') {
+        icon = 'fas fa-receipt';
+        iconBg = 'rgba(16, 185, 129, 0.12)';
+        iconColor = '#10b981';
+      }
+
+      const timeStr = item.timestamp
+        ? new Date(item.timestamp).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: true, timeZone: 'Asia/Kolkata' })
+        : '';
+
+      const isAction = item.priority === 'action_needed';
+      const itemClass = `activity-item ${item.read ? 'read' : 'unread'} ${isAction ? 'action-needed' : ''}`;
+
+      return `
+        <div class="${itemClass}" onclick="app.handleActivityClick('${item.id}')">
+          <div class="activity-icon-box" style="background: ${iconBg}; color: ${iconColor};">
+            <i class="${icon}"></i>
+          </div>
+          <div style="flex: 1; min-width: 0;">
+            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 2px;">
+              <span style="font-size: 10px; font-weight: 800; color: ${iconColor}; letter-spacing: 0.5px; text-transform: uppercase;">
+                ${isAction ? 'ACTION NEEDED' : item.category.toUpperCase()}
+              </span>
+              <span style="font-size: 10px; color: var(--text-muted);">${timeStr}</span>
+            </div>
+            <div style="font-size: 12px; font-weight: 700; color: var(--text-primary); line-height: 1.3; margin-bottom: 2px;">
+              ${item.title}
+            </div>
+            <div style="font-size: 11px; color: var(--text-secondary); line-height: 1.4;">
+              ${item.body}
+            </div>
+          </div>
+        </div>
+      `;
+    }).join('');
   }
 
   // --------------------------------------------------------------------------
@@ -305,7 +529,7 @@ class AppRouter {
       if (iconAvailable) iconAvailable.style.display = 'flex';
 
       titleEl.innerText = `Update Available (v${info.remoteVersion || 'New'})`;
-      msgEl.innerText = `A new version of Leaf Ledger Pro is available. Current version is v${info.currentVersion || '1.1.0'}.`;
+      msgEl.innerText = `A new version of Leaf Ledger Pro is available. Current version is v${info.currentVersion || '1.1.1'}.`;
 
       if (info.changelog && changelogContainer && changelogText) {
         changelogText.innerText = info.changelog;
@@ -347,7 +571,7 @@ class AppRouter {
       if (iconUpToDate) iconUpToDate.style.display = 'flex';
 
       titleEl.innerText = 'You are using the latest version.';
-      msgEl.innerText = `Leaf Ledger Pro v${info.currentVersion || '1.1.0'} is currently up to date.`;
+      msgEl.innerText = `Leaf Ledger Pro v${info.currentVersion || '1.1.1'} is currently up to date.`;
       if (changelogContainer) changelogContainer.style.display = 'none';
       if (cancelBtn) cancelBtn.style.display = 'none';
       primaryBtn.innerText = 'OK';
@@ -920,11 +1144,11 @@ class AppRouter {
         ${receiptData.rate > 0 ? `
         <div style="display: flex; justify-content: space-between; font-size: 12px; margin-top: 4px;">
           <span>Rate / Kg:</span>
-          <span>₹${Number(receiptData.rate).toFixed(2)}</span>
+          <span>₹ ${Number(receiptData.rate).toFixed(2)}</span>
         </div>
         <div style="display: flex; justify-content: space-between; font-size: 13px; font-weight: 800; margin-top: 2px;">
           <span>Est. Payout:</span>
-          <span>₹${Number(receiptData.totalAmount).toFixed(2)}</span>
+          <span>₹ ${Number(receiptData.totalAmount).toFixed(2)}</span>
         </div>` : ''}
         ${receiptData.notes ? `
         <div style="border-top: 1px dashed #444; margin: 6px 0 4px 0;"></div>
@@ -1416,48 +1640,56 @@ class AppRouter {
   }
 
   // --------------------------------------------------------------------------
-  // Enterprise Auto-Session Engine & Global Quick-Switcher
+  // Enterprise Date & Procurement Season Context (Business Timezone: Asia/Kolkata)
   // --------------------------------------------------------------------------
-  async initActiveSession() {
+  getBusinessYear() {
     try {
-      let activeRes = await window.electronAPI.db.getOne(
-        `SELECT * FROM sessions WHERE is_active = 1 LIMIT 1;`
-      );
-      let session = activeRes?.data;
+      const offsetMs = parseInt(localStorage.getItem('server_clock_offset_ms') || '0', 10) || 0;
+      const targetDate = new Date(Date.now() + offsetMs);
+      const formatter = new Intl.DateTimeFormat('en-US', {
+        timeZone: 'Asia/Kolkata',
+        year: 'numeric'
+      });
+      const parts = formatter.formatToParts(targetDate);
+      const yearPart = parts.find(p => p.type === 'year');
+      if (yearPart && yearPart.value) {
+        return parseInt(yearPart.value, 10);
+      }
+    } catch (_) {}
+    return new Date().getFullYear();
+  }
 
-      // Fail-safe Auto-Heal: If no session is marked active, activate the latest or create current year
-      if (!session) {
-        const latestRes = await window.electronAPI.db.getOne(
-          `SELECT * FROM sessions ORDER BY created_at DESC, id DESC LIMIT 1;`
-        );
-        if (latestRes?.data?.id) {
-          await window.electronAPI.db.run(
-            `UPDATE sessions SET is_active = 1, status = 'active', sync_status = 0, updated_at = CURRENT_TIMESTAMP WHERE id = ?;`,
-            [latestRes.data.id]
-          );
-          session = latestRes.data;
-        } else {
-          // Auto-create current year's season seamlessly without blocking user
-          const year = new Date().getFullYear();
-          const sessId = (window.crypto && window.crypto.randomUUID) ? window.crypto.randomUUID() : ('ses_' + Date.now());
-          const curUid = (await window.electronAPI.auth.getCurrentUser())?.id || '';
-          const today = new Date().toISOString().split('T')[0];
-          await window.electronAPI.db.run(
-            `INSERT INTO sessions (id, app_user_id, name, date, is_active, status, start_date, sync_id, sync_status, updated_at) VALUES (?, ?, ?, ?, 1, 'active', ?, ?, 0, CURRENT_TIMESTAMP);`,
-            [sessId, curUid, String(year), today, today, sessId]
-          );
-          session = { id: sessId, name: String(year), is_active: 1 };
-          window.electronAPI.sync.smartSync('sessions');
+  async syncServerClock() {
+    try {
+      const config = await window.electronAPI?.sync?.getStatus?.();
+      const url = config?.supabaseUrl || (await window.electronAPI?.db?.getSetting?.('supabase_url', ''));
+      if (!url) return;
+      const res = await fetch(`${url}/auth/v1/health`, { method: 'HEAD' });
+      const dateHeader = res.headers.get('date');
+      if (dateHeader) {
+        const serverTime = new Date(dateHeader).getTime();
+        const offset = serverTime - Date.now();
+        if (Math.abs(offset) > 1000) {
+          localStorage.setItem('server_clock_offset_ms', String(offset));
+          console.log(`[App] Synced server clock offset: ${offset}ms`);
         }
       }
+      // Recompute and refresh active season if the server clock check changed the year
+      const verifiedYear = this.getBusinessYear();
+      if (!this.activeSession || this.activeSession.year !== verifiedYear) {
+        this.activeSession = { id: String(verifiedYear), name: String(verifiedYear), year: verifiedYear, is_active: 1 };
+        this.sessions = [this.activeSession];
+        this.updateSeasonUI();
+      }
+    } catch (_) {}
+  }
 
-      this.activeSession = session;
-
-      // Load all available sessions for dropdown selection
-      const allRes = await window.electronAPI.db.query(`SELECT * FROM sessions ORDER BY name DESC;`);
-      this.sessions = allRes?.data || [];
-
-      // Update UI titlebar pill and menu
+  async initActiveSession() {
+    try {
+      this.syncServerClock().catch(() => {});
+      const year = this.getBusinessYear();
+      this.activeSession = { id: String(year), name: String(year), year: year, is_active: 1 };
+      this.sessions = [this.activeSession];
       this.updateSeasonUI();
       return this.activeSession;
     } catch (e) {
@@ -1467,23 +1699,15 @@ class AppRouter {
   }
 
   updateSeasonUI() {
+    const year = this.activeSession?.year || this.getBusinessYear();
     const nameEl = document.getElementById('topSeasonName');
     if (nameEl) {
-      nameEl.innerText = this.activeSession ? `Season ${this.activeSession.name}` : 'Season';
+      nameEl.innerText = `Season ${year}`;
     }
 
     const listEl = document.getElementById('topSeasonList');
     if (listEl) {
-      if (!this.sessions.length) {
-        listEl.innerHTML = '<div style="padding: 10px 12px; font-size: 11px; color: var(--text-muted);">No seasons found</div>';
-      } else {
-        listEl.innerHTML = this.sessions.map(s => {
-          const isActive = this.activeSession && this.activeSession.id === s.id;
-          return `<div class="season-item ${isActive ? 'active' : ''}" onclick="app.switchSession('${s.id}')">
-            <span>🌿 Season ${s.name}</span>
-          </div>`;
-        }).join('');
-      }
+      listEl.innerHTML = `<div style="padding: 10px 12px; font-size: 11px; color: var(--text-muted);">Calendar Year ${year} (01 Jan – 31 Dec · IST)</div>`;
     }
   }
 
@@ -1502,67 +1726,24 @@ class AppRouter {
   }
 
   getSessionIdForDate(dateStr) {
-    const yr = (dateStr && dateStr.length >= 4) ? dateStr.slice(0, 4) : String(new Date().getFullYear());
-    return '00000000-0000-0000-0000-00000000' + yr.padStart(4, '0');
+    return null;
   }
 
   async getActiveSession(dateContext = null) {
-    if (dateContext) {
-      const sid = this.getSessionIdForDate(dateContext);
-      const matched = this.sessions.find(s => s.id === sid);
-      if (matched) return matched;
+    if (!this.activeSession) {
+      await this.initActiveSession();
     }
-    if (this.activeSession && this.activeSession.id) {
-      return this.activeSession;
-    }
-    return await this.initActiveSession();
+    return this.activeSession;
   }
 
   async switchSession(sessionId) {
     this.toggleSeasonMenu(true);
-    if (!sessionId || (this.activeSession && this.activeSession.id === sessionId)) return;
-
-    try {
-      await window.electronAPI.db.run(`UPDATE sessions SET is_active = 0, status = 'closed', sync_status = 0, updated_at = CURRENT_TIMESTAMP;`);
-      await window.electronAPI.db.run(`UPDATE sessions SET is_active = 1, status = 'active', sync_status = 0, updated_at = CURRENT_TIMESTAMP WHERE id = ?;`, [sessionId]);
-
-      await this.initActiveSession();
-      window.electronAPI.sync.smartSync('sessions');
-
-      const sessName = this.activeSession ? this.activeSession.name : '';
-      this.showToast(`Working session changed to Season ${sessName}`, 'info');
-
-      // Refresh current screen to show newly selected season data
-      this.refreshCurrentScreen();
-    } catch (e) {
-      this.showToast(`Error switching season: ${e.message}`, 'error');
-    }
+    this.showToast(`Procurement seasons are automatic calendar years. Records are filtered by date.`, 'info');
   }
 
   async promptNewSeason() {
     this.toggleSeasonMenu(true);
-    const name = prompt("Enter new plucking season name (e.g. 2028 or 2027-28):");
-    if (!name || !name.trim()) return;
-    const cleanName = name.trim();
-
-    try {
-      const sessId = (window.crypto && window.crypto.randomUUID) ? window.crypto.randomUUID() : ('ses_' + Date.now() + '_' + Math.random().toString(36).substring(2, 6));
-      const curUid = (await window.electronAPI.auth.getCurrentUser())?.id || '';
-      const today = new Date().toISOString().split('T')[0];
-
-      await window.electronAPI.db.run(`UPDATE sessions SET is_active = 0, status = 'closed', sync_status = 0, updated_at = CURRENT_TIMESTAMP;`);
-      await window.electronAPI.db.run(
-        `INSERT INTO sessions (id, app_user_id, name, date, is_active, status, start_date, sync_id, sync_status, updated_at) VALUES (?, ?, ?, ?, 1, 'active', ?, ?, 0, CURRENT_TIMESTAMP);`,
-        [sessId, curUid, cleanName, today, today, sessId]
-      );
-
-      await this.initActiveSession();
-      window.electronAPI.sync.smartSync('sessions');
-      this.showToast(`Created and switched to Season ${cleanName}!`, 'success');
-      this.refreshCurrentScreen();
-    } catch (e) {
-      this.showToast(`Error creating season: ${e.message}`, 'error');
-    }
+    this.showToast(`Procurement seasons are automatic calendar years (Jan 1 – Dec 31). No manual creation needed.`, 'info');
   }
 
   // --------------------------------------------------------------------------
@@ -1576,7 +1757,7 @@ class AppRouter {
         this._appVersion = await window.electronAPI.system.getAppVersion();
       }
     } catch (_) {}
-    this._appVersion = this._appVersion || '1.1.0';
+    this._appVersion = this._appVersion || '1.1.1';
     return this._appVersion;
   }
 

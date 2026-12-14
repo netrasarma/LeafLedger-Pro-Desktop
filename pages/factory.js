@@ -49,7 +49,7 @@ const factoryModule = {
 
     // Reset live calc labels
     const amtLbl = document.getElementById('factCalcAmountLabel');
-    if (amtLbl) amtLbl.innerText = 'Amount: Rs. 0';
+    if (amtLbl) amtLbl.innerText = 'Amount: ₹ 0';
 
     // Synchronize current date and load actual garden total weight
     const dateInput = document.getElementById('factDateInput');
@@ -85,7 +85,7 @@ const factoryModule = {
       const compOpt = document.getElementById('factOptCompany');
       if (compOpt) {
         compOpt.value = companyName;
-        compOpt.textContent = `🏢 ${companyName} (Company)`;
+        compOpt.textContent = `${companyName} (Company)`;
       }
 
       // Populate Staff OptGroup
@@ -93,7 +93,7 @@ const factoryModule = {
       if (staffGroup) {
         staffGroup.innerHTML = staffList.map(s => {
           const name = s.full_name || s.username || 'Staff';
-          return `<option value="${this.escapeHtml(name)}">👷 ${this.escapeHtml(name)} (Staff)</option>`;
+          return `<option value="${this.escapeHtml(name)}">${this.escapeHtml(name)} (Staff)</option>`;
         }).join('');
       }
 
@@ -102,20 +102,20 @@ const factoryModule = {
       if (chipsContainer) {
         let chipsHtml = `
           <button type="button" class="btn btn-secondary btn-sm" style="font-size: 11px; padding: 2px 9px; border-radius: 14px; border: 1px solid var(--border-subtle); display: inline-flex; align-items: center; gap: 4px;" onclick="factoryModule.setDeliveredBy('${this.escapeHtml(companyName)}')">
-            🏢 ${this.escapeHtml(companyName)}
+            <i class="fas fa-building" style="color: #64748b;"></i> ${this.escapeHtml(companyName)}
           </button>
         `;
         staffList.forEach(s => {
           const name = s.full_name || s.username || 'Staff';
           chipsHtml += `
             <button type="button" class="btn btn-secondary btn-sm" style="font-size: 11px; padding: 2px 9px; border-radius: 14px; border: 1px solid var(--border-subtle); display: inline-flex; align-items: center; gap: 4px;" onclick="factoryModule.setDeliveredBy('${this.escapeHtml(name)}')">
-              👷 ${this.escapeHtml(name)}
+              <i class="fas fa-user-tie" style="color: #64748b;"></i> ${this.escapeHtml(name)}
             </button>
           `;
         });
         chipsHtml += `
           <button type="button" class="btn btn-secondary btn-sm" style="font-size: 11px; padding: 2px 9px; border-radius: 14px; border: 1px dashed var(--border-subtle); display: inline-flex; align-items: center; gap: 4px;" onclick="factoryModule.setDeliveredBy('', true)">
-            ✏️ Custom...
+            <i class="fas fa-pencil-alt"></i> Custom...
           </button>
         `;
         chipsContainer.innerHTML = chipsHtml;
@@ -264,7 +264,7 @@ const factoryModule = {
     const amt = Math.round(net * rate);
 
     const amtLbl = document.getElementById('factCalcAmountLabel');
-    if (amtLbl) amtLbl.innerText = `Net: ${net} kg | Rs. ${amt.toLocaleString('en-IN')}`;
+    if (amtLbl) amtLbl.innerText = `Net: ${net} kg | ₹ ${amt.toLocaleString('en-IN')}`;
   },
 
   async loadDailyData() {
@@ -339,16 +339,16 @@ const factoryModule = {
         <td class="mono">${this.escapeHtml(r.challan_no || '—')}</td>
         <td>
           <span style="font-size: 12px; font-weight: 600; color: var(--text-secondary); background: var(--bg-hover); padding: 2px 8px; border-radius: 6px; display: inline-flex; align-items: center; gap: 4px;">
-            🚚 ${this.escapeHtml(deliveredBy)}
+            <i class="fas fa-truck"></i> ${this.escapeHtml(deliveredBy)}
           </span>
         </td>
-        <td class="mono">${Math.round(r.gross_weight_kg)} kg</td>
-        <td class="mono" style="color: #ef4444;">${Math.round(r.deduction_pct)}%</td>
-        <td class="mono" style="color: var(--accent-emerald); font-weight: 700;">${Math.round(r.net_weight_kg)} kg</td>
-        <td class="mono">₹${r.rate_per_kg}</td>
-        <td class="mono" style="color: var(--accent-amber); font-weight: 700;">₹${Math.round(r.amount).toLocaleString('en-IN')}</td>
+        <td class="mono" style="text-align: right;">${Math.round(r.gross_weight_kg)} kg</td>
+        <td class="mono" style="color: #ef4444; text-align: right;">${Math.round(r.deduction_pct)}%</td>
+        <td class="mono" style="color: var(--accent-emerald); font-weight: 700; text-align: right;">${Math.round(r.net_weight_kg)} kg</td>
+        <td class="mono" style="text-align: right;">₹ ${r.rate_per_kg}</td>
+        <td class="mono" style="color: var(--accent-amber); font-weight: 700; text-align: right;">₹ ${Math.round(r.amount).toLocaleString('en-IN')}</td>
         <td style="text-align: right;">
-          <button type="button" class="btn btn-danger btn-sm" style="font-size: 11px; padding: 2px 8px;" onclick="factoryModule.deleteDelivery('${r.id}')">✕</button>
+          <button type="button" class="btn btn-danger btn-sm" style="font-size: 11px; padding: 2px 8px;" onclick="factoryModule.deleteDelivery('${r.id}')"><i class="fas fa-times"></i></button>
         </td>
       </tr>
     `;}).join('');
@@ -383,15 +383,14 @@ const factoryModule = {
     try {
       const id = (window.crypto && window.crypto.randomUUID) ? window.crypto.randomUUID() : ('fcol_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7));
       const syncId = `fcol_${id}_${Date.now()}`;
-      const sid = app.getSessionIdForDate(this.currentDate);
       const currentUid = (await window.electronAPI.auth.getCurrentUser())?.id || '';
       const factRow = (this.cachedFactories || this.factories || []).find(f => String(f.id) === String(factoryId));
       const factName = factRow?.name || '';
 
       await window.electronAPI.db.run(`
-        INSERT INTO factory_collections (id, app_user_id, session_id, factory_id, factory_name, date, challan_no, gross_weight_kg, net_weight_kg, deduction_pct, rate_per_kg, amount, delivered_by, notes, sync_id, sync_status, created_at, updated_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
-      `, [id, currentUid, sid, factoryId, factName, this.currentDate, challan, gross, net, ded, rate, amount, deliveredBy, notes, syncId]);
+        INSERT INTO factory_collections (id, app_user_id, factory_id, factory_name, date, challan_no, gross_weight_kg, net_weight_kg, deduction_pct, rate_per_kg, amount, delivered_by, notes, sync_id, sync_status, created_at, updated_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
+      `, [id, currentUid, factoryId, factName, this.currentDate, challan, gross, net, ded, rate, amount, deliveredBy, notes, syncId]);
 
       app.closeModal('modalFactoryEntry');
       app.showToast('Factory delivery record saved!', 'success');
@@ -400,7 +399,6 @@ const factoryModule = {
       if (window.electronAPI?.sync?.smartSync) {
         window.electronAPI.sync.smartSync('factory_collections');
       }
-      setTimeout(() => app.triggerSync(), 1000);
     } catch (e) {
       console.error('[FactoryModule] Save delivery error:', e);
       app.showToast(`Error saving delivery: ${e.message}`, 'error');
@@ -425,7 +423,6 @@ const factoryModule = {
       if (window.electronAPI?.sync?.smartSync) {
         window.electronAPI.sync.smartSync('factory_collections');
       }
-      setTimeout(() => app.triggerSync(), 1000);
     } catch (e) {
       console.error('[FactoryModule] Delete error:', e);
       app.showToast(`Error deleting record: ${e.message}`, 'error');
@@ -437,7 +434,7 @@ const factoryModule = {
   // --------------------------------------------------------------------------
   async loadPaymentsData() {
     const m = parseInt(document.getElementById('factPayMonthSelect')?.value || (new Date().getMonth() + 1));
-    const y = parseInt(document.getElementById('factPayYearInput')?.value || new Date().getFullYear());
+    const y = parseInt(document.getElementById('factPayYearInput')?.value || (window.app?.getBusinessYear ? window.app.getBusinessYear() : new Date().getFullYear()));
     const monthPrefix = `${y}-${String(m).padStart(2, '0')}`;
 
     try {
@@ -481,14 +478,14 @@ const factoryModule = {
                 <div>
                   <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;">
                     <span style="font-size: 14px; font-weight: 800; color: var(--accent-emerald-light);">${(r.factory_name || 'General').toUpperCase()}</span>
-                    ${isSettled ? '<span style="font-size: 11px; font-weight: 700; color: #10b981;">✅ SETTLED</span>' : ''}
+                    ${isSettled ? '<span style="font-size: 11px; font-weight: 700; color: #10b981;"><i class="fas fa-check-circle" style="margin-right: 4px;"></i>SETTLED</span>' : ''}
                   </div>
 
                   <div style="font-size: 11px; color: var(--text-muted);">EXPECTED</div>
-                  <div class="mono" style="font-size: 16px; font-weight: 800; color: var(--text-primary); margin-bottom: 6px;">Rs. ${Math.round(exp).toLocaleString('en-IN')}</div>
+                  <div class="mono" style="font-size: 16px; font-weight: 800; color: var(--text-primary); margin-bottom: 6px;">₹ ${Math.round(exp).toLocaleString('en-IN')}</div>
 
                   <div style="font-size: 11px; color: var(--text-muted);">OUTSTANDING</div>
-                  <div class="mono" style="font-size: 15px; font-weight: 800; color: ${out > 0 ? '#ef4444' : '#10b981'}; margin-bottom: 12px;">Rs. ${Math.round(out).toLocaleString('en-IN')}</div>
+                  <div class="mono" style="font-size: 15px; font-weight: 800; color: ${out > 0 ? '#ef4444' : '#10b981'}; margin-bottom: 12px;">₹ ${Math.round(out).toLocaleString('en-IN')}</div>
                 </div>
 
                 <button type="button" class="btn btn-secondary btn-sm" style="width: 100%; font-weight: 700; font-size: 12px;" onclick="factoryModule.openWorkspace('${r.factory_id}', '${r.factory_name}', ${exp}, ${out})">
@@ -501,7 +498,7 @@ const factoryModule = {
       }
 
       const hudOut = document.getElementById('factHudOutstanding');
-      if (hudOut) hudOut.innerText = `Rs. ${Math.round(totalOutstandingGlobal).toLocaleString('en-IN')}`;
+      if (hudOut) hudOut.innerText = `₹ ${Math.round(totalOutstandingGlobal).toLocaleString('en-IN')}`;
     } catch (e) {
       console.error('[FactoryModule] Load payments error:', e);
     }
@@ -537,15 +534,20 @@ const factoryModule = {
       const tbody = document.getElementById('factAuditEvidenceTableBody');
       if (tbody) {
         const rows = delivsRes?.data || [];
+        const totalWeight = rows.reduce((s, r) => s + (Number(r.net_weight_kg) || 0), 0);
+        const totalBillable = rows.reduce((s, r) => s + (Number(r.amount) || 0), 0);
+        this.selectedFactoryWorkspace.totalWeightKg = totalWeight;
+        this.selectedFactoryWorkspace.totalAmount = totalBillable || expected || 0;
+
         tbody.innerHTML = rows.map(r => `
           <tr>
             <td class="mono">${r.date}</td>
             <td class="mono">${r.challan_no || '—'}</td>
-            <td class="mono">${Math.round(r.gross_weight_kg)}</td>
-            <td class="mono" style="color: #ef4444;">${Math.round(r.deduction_pct)}%</td>
-            <td class="mono" style="color: var(--accent-emerald); font-weight: 700;">${Math.round(r.net_weight_kg)}</td>
-            <td class="mono">₹${r.rate_per_kg}</td>
-            <td class="mono" style="font-weight: 700;">₹${Math.round(r.amount).toLocaleString('en-IN')}</td>
+            <td class="mono" style="text-align: right;">${Math.round(r.gross_weight_kg)}</td>
+            <td class="mono" style="color: #ef4444; text-align: right;">${Math.round(r.deduction_pct)}%</td>
+            <td class="mono" style="color: var(--accent-emerald); font-weight: 700; text-align: right;">${Math.round(r.net_weight_kg)}</td>
+            <td class="mono" style="text-align: right;">₹ ${r.rate_per_kg}</td>
+            <td class="mono" style="font-weight: 700; text-align: right;">₹ ${Math.round(r.amount).toLocaleString('en-IN')}</td>
           </tr>
         `).join('');
       }
@@ -570,26 +572,102 @@ const factoryModule = {
     }
 
     try {
-      const id = (window.crypto && window.crypto.randomUUID) ? window.crypto.randomUUID() : ('fp_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7));
-      const syncId = `fp_${id}_${Date.now()}`;
-      const sid = app.getSessionIdForDate(date);
+      const factoryId = this.selectedFactoryWorkspace.factoryId;
       const currentUid = (await window.electronAPI.auth.getCurrentUser())?.id || '';
 
-      await window.electronAPI.db.run(`
-        INSERT INTO factory_payments (id, app_user_id, session_id, factory_id, month, year, payment_date, amount, payment_mode, notes, sync_id, sync_status, created_at, updated_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)
-      `, [id, currentUid, sid, this.selectedFactoryWorkspace.factoryId, m, y, date, amount, mode, notes, syncId]);
+      // Resolve canonical cloud factory ID (UUID format matching mobile and Supabase)
+      const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+      let canonicalFactoryId = this.selectedFactoryWorkspace.factoryCloudId;
+      if (!canonicalFactoryId || !UUID_REGEX.test(canonicalFactoryId)) {
+        if (factoryId && UUID_REGEX.test(factoryId)) {
+          canonicalFactoryId = factoryId;
+        } else {
+          const dbFact = await window.electronAPI.db.getOne("SELECT cloud_id FROM factories WHERE id = ?;", [factoryId]);
+          if (dbFact?.data?.cloud_id && UUID_REGEX.test(dbFact.data.cloud_id)) {
+            canonicalFactoryId = dbFact.data.cloud_id;
+          } else {
+            canonicalFactoryId = (window.crypto && window.crypto.randomUUID) ? window.crypto.randomUUID() : ('fact_' + Date.now());
+            try {
+              await window.electronAPI.db.run("UPDATE factories SET cloud_id = ? WHERE id = ?;", [canonicalFactoryId, factoryId]);
+            } catch (_) {}
+          }
+        }
+      }
 
-      app.showToast(`Settlement of Rs. ${amount} saved!`, 'success');
+      // Shared canonical settlement identity across mobile and desktop
+      const syncId = `fact_pay_${currentUid}_${canonicalFactoryId}_${y}_${String(m).padStart(2, '0')}`;
+
+      const existingRes = await window.electronAPI.db.getOne(
+        `SELECT id, sync_id, amount, amount_received, total_amount, last_cloud_updated_at, cloud_version FROM factory_payments WHERE (factory_id = ? OR sync_id = ?) AND month = ? AND year = ? LIMIT 1;`,
+        [factoryId, syncId, m, y]
+      );
+      const existing = existingRes?.data;
+      const id = existing?.id || ((window.crypto && window.crypto.randomUUID) ? window.crypto.randomUUID() : ('fp_' + Date.now() + '_' + Math.random().toString(36).substring(2, 7)));
+      const effectiveSyncId = syncId;
+
+      const refNo = document.getElementById('factPayRefInput')?.value.trim() || '';
+      const totalWeightKg = this.selectedFactoryWorkspace?.totalWeightKg || 0;
+      const totalAmount = this.selectedFactoryWorkspace?.totalAmount || this.selectedFactoryWorkspace?.expected || amount;
+      const amountReceived = amount;
+
+      let isAmended = 0;
+      let amendmentReason = '';
+      if (existing) {
+        const prevAmt = existing.amount_received || existing.amount || 0;
+        const confirmAmend = window.confirm(
+          `Factory payment for ${this.selectedFactoryWorkspace?.name || 'this factory'} (${m}/${y}) has already been recorded for ₹ ${prevAmt}.\n\nDo you want to amend this payment to ₹ ${amountReceived}?`
+        );
+        if (!confirmAmend) {
+          app.showToast("Factory settlement amendment cancelled.", "info");
+          return;
+        }
+        amendmentReason = window.prompt("Enter reason for factory payment amendment:", notes || "Desktop factory payment amendment");
+        if (amendmentReason === null) {
+          app.showToast("Factory settlement amendment cancelled.", "info");
+          return;
+        }
+        isAmended = 1;
+      }
+
+      const operationId = 'op_dsk_fp_' + (existing ? existing.id : id) + '_' + Date.now();
+
+      if (existing) {
+        // NOTE: last_cloud_updated_at and cloud_version are preserved (not replaced with local PC time)
+        // so the cloud conflict check correctly validates against the cloud version the user read!
+        await window.electronAPI.db.run(`
+          UPDATE factory_payments SET
+            amount = ?, amount_received = ?, total_amount = ?, total_weight_kg = ?,
+            reference_no = ?, payment_mode = ?, notes = ?, payment_date = ?,
+            sync_id = ?, sync_status = 0, updated_at = CURRENT_TIMESTAMP,
+            is_amended = ?, amendment_reason = ?, operation_id = ?
+          WHERE id = ?;
+        `, [amountReceived, amountReceived, totalAmount, totalWeightKg, refNo, mode, notes, date, effectiveSyncId, isAmended, amendmentReason, operationId, existing.id]);
+      } else {
+        await window.electronAPI.db.run(`
+          INSERT INTO factory_payments (
+            id, app_user_id, factory_id, month, year, payment_date,
+            amount, amount_received, total_amount, total_weight_kg,
+            reference_no, payment_mode, notes, sync_id, sync_status,
+            created_at, updated_at, is_amended, amendment_reason, operation_id
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 0, '', ?)
+        `, [id, currentUid, factoryId, m, y, date, amountReceived, amountReceived, totalAmount, totalWeightKg, refNo, mode, notes, effectiveSyncId, operationId]);
+      }
+
+      app.showToast(`Settlement of ₹ ${amount} saved!`, 'success');
       document.getElementById('factWorkspaceFrame').style.display = 'none';
 
       await this.loadPaymentsData();
       if (window.electronAPI?.sync?.smartSync) {
         window.electronAPI.sync.smartSync('factory_payments');
       }
-      setTimeout(() => app.triggerSync(), 1000);
     } catch (e) {
       console.error('[FactoryModule] Commit payment error:', e);
+      if (e.message && (e.message.includes('UNIQUE constraint') || e.message.includes('SQLITE_CONSTRAINT'))) {
+        app.showToast(`Factory settlement for this period was already recorded.`, 'info');
+        document.getElementById('factWorkspaceFrame').style.display = 'none';
+        await this.loadPaymentsData();
+        return;
+      }
       app.showToast(`Error saving payment: ${e.message}`, 'error');
     }
   },
@@ -599,7 +677,7 @@ const factoryModule = {
   // --------------------------------------------------------------------------
   async loadBulkData() {
     const m = parseInt(document.getElementById('factBulkMonthSelect')?.value || (new Date().getMonth() + 1));
-    const y = parseInt(document.getElementById('factBulkYearInput')?.value || new Date().getFullYear());
+    const y = parseInt(document.getElementById('factBulkYearInput')?.value || (window.app?.getBusinessYear ? window.app.getBusinessYear() : new Date().getFullYear()));
     const factId = document.getElementById('factBulkFactorySelect')?.value || 'ALL';
     const monthPrefix = `${y}-${String(m).padStart(2, '0')}`;
 
@@ -635,7 +713,7 @@ const factoryModule = {
 
       if (gStat) gStat.innerText = `${Math.round(gross)} kg`;
       if (nStat) nStat.innerText = `${Math.round(net)} kg`;
-      if (rStat) rStat.innerText = `Rs. ${Math.round(rec).toLocaleString('en-IN')}`;
+      if (rStat) rStat.innerText = `₹ ${Math.round(rec).toLocaleString('en-IN')}`;
 
       this.renderBulkTable();
     } catch (e) {
@@ -656,15 +734,15 @@ const factoryModule = {
       <tr>
         <td class="mono">${r.date}</td>
         <td style="font-weight: 700; color: var(--text-primary);">${r.factory_name || 'General'}</td>
-        <td class="mono">${Math.round(r.gross_weight_kg)} kg</td>
-        <td>
-          <input type="number" step="0.01" class="form-input mono" style="width: 75px; height: 28px; padding: 2px 6px;" value="${r.rate_per_kg || 0}" id="bulkRate_${i}" oninput="factoryModule.onBulkRowChange(${i})">
+        <td class="mono" style="text-align: right;">${Math.round(r.gross_weight_kg)} kg</td>
+        <td style="text-align: right;">
+          <input type="number" step="0.01" class="form-input mono" style="width: 75px; height: 28px; padding: 2px 6px; text-align: right;" value="${r.rate_per_kg || 0}" id="bulkRate_${i}" oninput="factoryModule.onBulkRowChange(${i})">
         </td>
-        <td>
-          <input type="number" step="0.1" class="form-input mono" style="width: 60px; height: 28px; padding: 2px 6px;" value="${r.deduction_pct || 0}" id="bulkDed_${i}" oninput="factoryModule.onBulkRowChange(${i})">
+        <td style="text-align: right;">
+          <input type="number" step="0.1" class="form-input mono" style="width: 60px; height: 28px; padding: 2px 6px; text-align: right;" value="${r.deduction_pct || 0}" id="bulkDed_${i}" oninput="factoryModule.onBulkRowChange(${i})">
         </td>
-        <td class="mono" style="color: var(--accent-emerald); font-weight: 700;" id="bulkNet_${i}">${Math.round(r.net_weight_kg)} kg</td>
-        <td class="mono" style="color: var(--accent-amber); font-weight: 700;" id="bulkAmt_${i}">Rs. ${Math.round(r.amount).toLocaleString('en-IN')}</td>
+        <td class="mono" style="color: var(--accent-emerald); font-weight: 700; text-align: right;" id="bulkNet_${i}">${Math.round(r.net_weight_kg)} kg</td>
+        <td class="mono" style="color: var(--accent-amber); font-weight: 700; text-align: right;" id="bulkAmt_${i}">₹ ${Math.round(r.amount).toLocaleString('en-IN')}</td>
       </tr>
     `).join('');
   },
@@ -689,7 +767,7 @@ const factoryModule = {
     if (netEl) netEl.innerText = `${newNet} kg`;
 
     const amtEl = document.getElementById(`bulkAmt_${i}`);
-    if (amtEl) amtEl.innerText = `Rs. ${newAmt.toLocaleString('en-IN')}`;
+    if (amtEl) amtEl.innerText = `₹ ${newAmt.toLocaleString('en-IN')}`;
 
     this.recalculateBulkSummary();
   },
@@ -723,7 +801,7 @@ const factoryModule = {
 
     if (gStat) gStat.innerText = `${Math.round(totalGross)} kg`;
     if (nStat) nStat.innerText = `${Math.round(totalNet)} kg`;
-    if (rStat) rStat.innerText = `Rs. ${Math.round(totalAmt).toLocaleString('en-IN')}`;
+    if (rStat) rStat.innerText = `₹ ${Math.round(totalAmt).toLocaleString('en-IN')}`;
   },
 
   applyRange() {
@@ -777,7 +855,9 @@ const factoryModule = {
 
       app.showToast('All bulk rates saved successfully!', 'success');
       await this.loadBulkData();
-      setTimeout(() => app.triggerSync(), 1000);
+      if (window.electronAPI?.sync?.smartSync) {
+        window.electronAPI.sync.smartSync('factory_collections');
+      }
     } catch (e) {
       console.error('[FactoryModule] Bulk save error:', e);
       app.showToast(`Error saving bulk updates: ${e.message}`, 'error');
@@ -824,10 +904,10 @@ const factoryModule = {
     if (addrInput) addrInput.value = f.address || '';
     if (rateInput) rateInput.value = (f.default_rate !== null && f.default_rate !== undefined) ? f.default_rate : '';
 
-    if (titleEl) titleEl.innerHTML = `✏️ EDIT FACTORY: <span style="color: var(--text-primary); text-transform: none; font-weight: 700;">${this.escapeHtml(f.name)}</span>`;
+    if (titleEl) titleEl.innerHTML = `<i class="fas fa-pencil-alt" style="margin-right: 5px;"></i> EDIT FACTORY: <span style="color: var(--text-primary); text-transform: none; font-weight: 700;">${this.escapeHtml(f.name)}</span>`;
     if (badgeEl) badgeEl.style.display = 'inline-block';
     if (submitBtn) {
-      submitBtn.innerHTML = '💾 Update Factory';
+      submitBtn.innerHTML = '<i class="fas fa-save" style="margin-right: 5px;"></i> Update Factory';
       submitBtn.className = 'btn btn-primary btn-sm';
     }
     if (cancelBtn) cancelBtn.style.display = 'inline-flex';
@@ -859,10 +939,10 @@ const factoryModule = {
     if (addrInput) addrInput.value = '';
     if (rateInput) rateInput.value = '';
 
-    if (titleEl) titleEl.innerHTML = '＋ ADD NEW FACTORY';
+    if (titleEl) titleEl.innerHTML = '<i class="fas fa-plus"></i> ADD NEW FACTORY';
     if (badgeEl) badgeEl.style.display = 'none';
     if (submitBtn) {
-      submitBtn.innerHTML = '＋ Add Factory';
+      submitBtn.innerHTML = '<i class="fas fa-plus"></i> Add Factory';
       submitBtn.className = 'btn btn-primary btn-sm';
     }
     if (cancelBtn) cancelBtn.style.display = 'none';
@@ -901,17 +981,17 @@ const factoryModule = {
               ${isEditing ? '<span style="font-size: 10px; padding: 1px 8px; border-radius: 999px; background: rgba(59, 130, 246, 0.15); color: #3b82f6; font-weight: 700; text-transform: uppercase;">Editing Now</span>' : ''}
             </div>
             <div style="font-size: 12px; color: var(--text-muted); margin-top: 4px; display: flex; flex-wrap: wrap; gap: 12px;">
-              <span>📍 ${this.escapeHtml(f.address || 'No address specified')}</span>
-              <span>📞 <span class="mono">${f.phone ? this.escapeHtml(f.phone) : 'No phone'}</span></span>
+              <span>${this.escapeHtml(f.address || 'No address specified')}</span>
+              <span>Tel: <span class="mono">${f.phone ? this.escapeHtml(f.phone) : 'No phone'}</span></span>
             </div>
           </div>
           <div style="display: flex; align-items: center; gap: 14px; flex-shrink: 0;">
             <div style="text-align: right;">
               <div style="font-size: 10px; color: var(--text-muted); text-transform: uppercase; font-weight: 700; letter-spacing: 0.5px;">Default Rate</div>
-              <div style="font-size: 14px; color: var(--accent-emerald); font-weight: 700;" class="mono">₹${parseFloat(f.default_rate || 0).toFixed(2)}/kg</div>
+              <div style="font-size: 14px; color: var(--accent-emerald); font-weight: 700;" class="mono">₹ ${parseFloat(f.default_rate || 0).toFixed(2)}/kg</div>
             </div>
             <button type="button" class="btn btn-secondary btn-sm" style="height: 32px; padding: 0 12px; font-weight: 600; display: inline-flex; align-items: center; gap: 5px;" onclick="factoryModule.editFactory('${f.id}')">
-              ✏️ Edit
+              <i class="fas fa-pencil-alt"></i> Edit
             </button>
           </div>
         </div>
@@ -959,7 +1039,9 @@ const factoryModule = {
       this.cancelFactoryEdit();
       await this.loadFactories();
       this.renderFactoryListModal();
-      setTimeout(() => app.triggerSync(), 1000);
+      if (window.electronAPI?.sync?.smartSync) {
+        window.electronAPI.sync.smartSync('factories');
+      }
     } catch (e) {
       console.error('[FactoryModule] Save factory error:', e);
       app.showToast(`Error saving factory: ${e.message}`, 'error');

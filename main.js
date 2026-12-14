@@ -218,6 +218,18 @@ function createMainWindow() {
 
   mainWindow.loadFile(path.join(__dirname, 'index.html'));
 
+  mainWindow.on('minimize', () => {
+    if (syncEngine && syncEngine.pauseBackgroundSync) {
+      syncEngine.pauseBackgroundSync();
+    }
+  });
+
+  mainWindow.on('restore', () => {
+    if (syncEngine && syncEngine.resumeBackgroundSync) {
+      syncEngine.resumeBackgroundSync();
+    }
+  });
+
   mainWindow.once('ready-to-show', () => {
     if (splashFinished || !splashWindow) {
       mainWindow.show();
@@ -266,6 +278,12 @@ function initServices() {
     }
   });
 
+  syncEngine.on('action-needed', (info) => {
+    if (mainWindow && !mainWindow.isDestroyed()) {
+      mainWindow.webContents.send('sync:action-needed', info);
+    }
+  });
+
   // Restore session and connect real-time
   syncEngine.autoRestoreSession().catch((e) => console.warn('[Main] autoRestoreSession error:', e.message));
 
@@ -276,8 +294,11 @@ function initServices() {
 
 
 function registerIpcHandlers() {
-  // --- Database IPC ---
-  ipcMain.handle('db:query', async (_, { sql, params }) => {
+  // --- Database IPC (with sender validation) ---
+  ipcMain.handle('db:query', async (event, { sql, params }) => {
+    if (!mainWindow || event.sender !== mainWindow.webContents) {
+      return { success: false, error: 'Unauthorized IPC sender' };
+    }
     try {
       return { success: true, data: db.query(sql, params || []) };
     } catch (e) {
@@ -285,7 +306,10 @@ function registerIpcHandlers() {
     }
   });
 
-  ipcMain.handle('db:getOne', async (_, { sql, params }) => {
+  ipcMain.handle('db:getOne', async (event, { sql, params }) => {
+    if (!mainWindow || event.sender !== mainWindow.webContents) {
+      return { success: false, error: 'Unauthorized IPC sender' };
+    }
     try {
       return { success: true, data: db.getOne(sql, params || []) };
     } catch (e) {
@@ -293,7 +317,10 @@ function registerIpcHandlers() {
     }
   });
 
-  ipcMain.handle('db:run', async (_, { sql, params }) => {
+  ipcMain.handle('db:run', async (event, { sql, params }) => {
+    if (!mainWindow || event.sender !== mainWindow.webContents) {
+      return { success: false, error: 'Unauthorized IPC sender' };
+    }
     try {
       return { success: true, data: db.run(sql, params || []) };
     } catch (e) {
@@ -549,7 +576,7 @@ function registerIpcHandlers() {
     if (res && res.success && res.user && res.user.id) {
       db.switchUser(res.user.id);
       syncEngine.initRealtimeSubscription(res.user.id);
-      syncEngine.startBackgroundSync(60000);
+      syncEngine.startBackgroundSync(300000);
     }
     return res;
   });
@@ -652,8 +679,15 @@ function registerIpcHandlers() {
   });
 
   ipcMain.handle('system:openExternal', async (_, { url }) => {
-    shell.openExternal(url);
-    return true;
+    if (!url || typeof url !== 'string') return false;
+    try {
+      const parsed = new URL(url);
+      if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+        await shell.openExternal(url);
+        return true;
+      }
+    } catch (_) {}
+    return false;
   });
 
   // --- Dynamic UPI & QR Code Generation ---
@@ -668,7 +702,7 @@ function registerIpcHandlers() {
       const amtStr = !isNaN(amtNum) && amtNum > 0 ? amtNum.toFixed(2) : '';
 
       // Detailed remark for UPI scanner (Google Pay / PhonePe / Paytm)
-      let defaultNote = `LeafLedger - ${cleanName || 'Payee'}${amtStr ? ` - Rs.${amtStr}` : ''}`;
+      let defaultNote = `LeafLedger - ${cleanName || 'Payee'}${amtStr ? ` - ${amtStr}` : ''}`;
       let cleanNote = String(note || defaultNote).replace(/[^\w\s\-\.\/]/g, ' ').replace(/\s+/g, ' ').trim();
       if (cleanNote.length > 50) {
         cleanNote = cleanNote.substring(0, 50).trim();

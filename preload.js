@@ -71,6 +71,11 @@ contextBridge.exposeInMainWorld('electronAPI', {
       ipcRenderer.on('sync:status-changed', handler);
       return () => ipcRenderer.removeListener('sync:status-changed', handler);
     },
+    onActionNeeded: (callback) => {
+      const handler = (_, data) => callback(data);
+      ipcRenderer.on('sync:action-needed', handler);
+      return () => ipcRenderer.removeListener('sync:action-needed', handler);
+    },
   },
 
   // Window Controls
